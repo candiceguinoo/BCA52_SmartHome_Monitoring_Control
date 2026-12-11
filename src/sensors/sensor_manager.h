@@ -1,9 +1,11 @@
-﻿#ifndef SENSOR_MANAGER_H
+#ifndef SENSOR_MANAGER_H
 #define SENSOR_MANAGER_H
 
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "driver/gpio.h"
+#include "esp_err.h"
 #include "config/room_config.h"
 
 /* Data collected from one room */
@@ -13,10 +15,10 @@ typedef struct {
 
     int64_t timestamp_us;
 
-    /* DHT22 readings */
+    /* DHT11 readings */
     float temperature_c;
     float humidity_percent;
-    bool dht22_valid;
+    bool dht11_valid;
 
     /* PIR reading */
     bool motion_detected;
@@ -31,5 +33,11 @@ typedef struct {
 
 /* Generate simulated sensor readings for software testing */
 void sensor_manager_read_simulated(sensor_reading_t *reading);
+
+/* Read actual temperature and humidity using DHT11 */
+esp_err_t sensor_manager_read_dht11(
+    sensor_reading_t *reading,
+    gpio_num_t dht11_pin
+);
 
 #endif /* SENSOR_MANAGER_H */
