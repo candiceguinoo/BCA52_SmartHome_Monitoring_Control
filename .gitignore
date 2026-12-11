@@ -6,3 +6,6 @@
 .vscode/extensions.json
 sdkconfig
 sdkconfig.old
+
+# ESP-IDF managed components
+managed_components/
