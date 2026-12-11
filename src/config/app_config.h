@@ -21,5 +21,7 @@
 
 /* DHT11 DATA pin */
 #define DHT11_GPIO                      GPIO_NUM_4
+/* PIR motion sensor DATA pin */
+#define PIR_GPIO                        GPIO_NUM_18
 
 #endif /* APP_CONFIG_H */
