@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <stdbool.h>
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -7,6 +8,7 @@
 
 #include "config/app_config.h"
 #include "config/room_config.h"
+#include "network/wifi_manager.h"
 #include "sensors/sensor_manager.h"
 
 static const char *TAG = "SMART_HOME";
@@ -14,6 +16,7 @@ static const char *TAG = "SMART_HOME";
 void app_main(void)
 {
     sensor_reading_t reading;
+    bool previous_wifi_state = false;
 
     ESP_LOGI(TAG, "Smart Home Monitoring System Started");
     ESP_LOGI(TAG, "Device ID: %s", DEVICE_ID);
@@ -21,6 +24,16 @@ void app_main(void)
     ESP_LOGI(TAG, "DHT11 DATA GPIO: %d", DHT11_GPIO);
     ESP_LOGI(TAG, "PIR DATA GPIO: %d", PIR_GPIO);
     ESP_LOGI(TAG, "LDR ADC GPIO: %d", LDR_GPIO);
+
+    /* Initialize Wi-Fi station. */
+    esp_err_t wifi_result = wifi_manager_init();
+
+    if (wifi_result == ESP_OK) {
+        ESP_LOGI(TAG, "Wi-Fi initialization successful");
+    } else {
+        ESP_LOGE(TAG, "Wi-Fi initialization failed: %s",
+                 esp_err_to_name(wifi_result));
+    }
 
     /* Initialize the PIR motion sensor. */
     esp_err_t pir_init_result = sensor_manager_init_pir(PIR_GPIO);
@@ -43,6 +56,16 @@ void app_main(void)
     }
 
     while (1) {
+        /* Monitor Wi-Fi connection state. */
+        bool current_wifi_state = wifi_manager_is_connected();
+
+        if (current_wifi_state != previous_wifi_state) {
+            ESP_LOGI(TAG, "Wi-Fi status: %s",
+                     current_wifi_state ? "CONNECTED" : "DISCONNECTED");
+
+            previous_wifi_state = current_wifi_state;
+        }
+
         /* Initialize sensor data with simulated readings. */
         sensor_manager_read_simulated(&reading);
 
