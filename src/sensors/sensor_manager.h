@@ -40,4 +40,13 @@ esp_err_t sensor_manager_read_dht11(
     gpio_num_t dht11_pin
 );
 
+/* Initialize the PIR motion sensor */
+esp_err_t sensor_manager_init_pir(gpio_num_t pir_pin);
+
+/* Read actual motion status using the PIR sensor */
+esp_err_t sensor_manager_read_pir(
+    sensor_reading_t *reading,
+    gpio_num_t pir_pin
+);
+
 #endif /* SENSOR_MANAGER_H */
