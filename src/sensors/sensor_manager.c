@@ -6,6 +6,7 @@
 #include "esp_timer.h"
 #include "esp_random.h"
 #include "dht11.h"
+#include "pir.h"
 
 /* Initialize common device information. */
 static void initialize_reading(sensor_reading_t *reading)
@@ -65,7 +66,6 @@ esp_err_t sensor_manager_read_dht11(
         return ESP_ERR_INVALID_ARG;
     }
 
-    /* Clear previous DHT11 values before reading. */
     reading->temperature_c = 0.0f;
     reading->humidity_percent = 0.0f;
     reading->dht11_valid = false;
@@ -77,6 +77,35 @@ esp_err_t sensor_manager_read_dht11(
     );
 
     reading->dht11_valid = (result == ESP_OK);
+
+    return result;
+}
+
+/* Initialize the PIR motion sensor. */
+esp_err_t sensor_manager_init_pir(gpio_num_t pir_pin)
+{
+    return pir_init(pir_pin);
+}
+
+/* Read actual motion status using the PIR sensor. */
+esp_err_t sensor_manager_read_pir(
+    sensor_reading_t *reading,
+    gpio_num_t pir_pin
+)
+{
+    if (reading == NULL) {
+        return ESP_ERR_INVALID_ARG;
+    }
+
+    reading->motion_detected = false;
+    reading->pir_valid = false;
+
+    esp_err_t result = pir_read(
+        pir_pin,
+        &reading->motion_detected
+    );
+
+    reading->pir_valid = (result == ESP_OK);
 
     return result;
 }
