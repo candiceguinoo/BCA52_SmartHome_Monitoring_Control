@@ -2,6 +2,8 @@
 #ifndef APP_CONFIG_H
 #define APP_CONFIG_H
 
+#include "driver/gpio.h"
+
 /* Sensor sampling interval */
 #define SENSOR_SAMPLE_INTERVAL_MS       5000
 
@@ -16,5 +18,8 @@
 
 /* Sensor data queue capacity */
 #define SENSOR_QUEUE_LENGTH             10
+
+/* DHT11 DATA pin */
+#define DHT11_GPIO                      GPIO_NUM_4
 
 #endif /* APP_CONFIG_H */
