@@ -7,6 +7,7 @@
 #include "esp_random.h"
 #include "dht11.h"
 #include "pir.h"
+#include "ldr.h"
 
 /* Initialize common device information. */
 static void initialize_reading(sensor_reading_t *reading)
@@ -106,6 +107,33 @@ esp_err_t sensor_manager_read_pir(
     );
 
     reading->pir_valid = (result == ESP_OK);
+
+    return result;
+}
+
+/* Initialize the LDR analog input. */
+esp_err_t sensor_manager_init_ldr(gpio_num_t ldr_pin)
+{
+    return ldr_init(ldr_pin);
+}
+
+/* Read actual light level using the LDR sensor. */
+esp_err_t sensor_manager_read_ldr(sensor_reading_t *reading)
+{
+    if (reading == NULL) {
+        return ESP_ERR_INVALID_ARG;
+    }
+
+    reading->light_raw = 0;
+    reading->light_percent = 0.0f;
+    reading->ldr_valid = false;
+
+    esp_err_t result = ldr_read(
+        &reading->light_raw,
+        &reading->light_percent
+    );
+
+    reading->ldr_valid = (result == ESP_OK);
 
     return result;
 }

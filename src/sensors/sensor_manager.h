@@ -49,4 +49,10 @@ esp_err_t sensor_manager_read_pir(
     gpio_num_t pir_pin
 );
 
+/* Initialize the LDR analog input */
+esp_err_t sensor_manager_init_ldr(gpio_num_t ldr_pin);
+
+/* Read actual light level using the LDR sensor */
+esp_err_t sensor_manager_read_ldr(sensor_reading_t *reading);
+
 #endif /* SENSOR_MANAGER_H */

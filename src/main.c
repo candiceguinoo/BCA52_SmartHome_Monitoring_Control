@@ -20,6 +20,7 @@ void app_main(void)
     ESP_LOGI(TAG, "Room ID: %d", ROOM_ID);
     ESP_LOGI(TAG, "DHT11 DATA GPIO: %d", DHT11_GPIO);
     ESP_LOGI(TAG, "PIR DATA GPIO: %d", PIR_GPIO);
+    ESP_LOGI(TAG, "LDR ADC GPIO: %d", LDR_GPIO);
 
     /* Initialize the PIR motion sensor. */
     esp_err_t pir_init_result = sensor_manager_init_pir(PIR_GPIO);
@@ -31,8 +32,18 @@ void app_main(void)
                  esp_err_to_name(pir_init_result));
     }
 
+    /* Initialize the LDR analog input. */
+    esp_err_t ldr_init_result = sensor_manager_init_ldr(LDR_GPIO);
+
+    if (ldr_init_result == ESP_OK) {
+        ESP_LOGI(TAG, "LDR sensor initialized successfully");
+    } else {
+        ESP_LOGE(TAG, "LDR initialization failed: %s",
+                 esp_err_to_name(ldr_init_result));
+    }
+
     while (1) {
-        /* Generate simulated LDR readings and initialize sensor data. */
+        /* Initialize sensor data with simulated readings. */
         sensor_manager_read_simulated(&reading);
 
         /* Read actual temperature and humidity using DHT11. */
@@ -52,6 +63,17 @@ void app_main(void)
         } else {
             reading.motion_detected = false;
             reading.pir_valid = false;
+        }
+
+        /* Read actual light level using LDR. */
+        esp_err_t ldr_result = ESP_FAIL;
+
+        if (ldr_init_result == ESP_OK) {
+            ldr_result = sensor_manager_read_ldr(&reading);
+        } else {
+            reading.light_raw = 0;
+            reading.light_percent = 0.0f;
+            reading.ldr_valid = false;
         }
 
         ESP_LOGI(TAG, "========== SENSOR READINGS ==========");
@@ -78,11 +100,16 @@ void app_main(void)
                      esp_err_to_name(pir_result));
         }
 
-        ESP_LOGI(TAG, "Light Raw (simulated): %u",
-                 (unsigned int)reading.light_raw);
+        if (ldr_result == ESP_OK && reading.ldr_valid) {
+            ESP_LOGI(TAG, "Light Raw: %u",
+                     (unsigned int)reading.light_raw);
 
-        ESP_LOGI(TAG, "Light Level (simulated): %.2f%%",
-                 reading.light_percent);
+            ESP_LOGI(TAG, "Light Level (normalized): %.2f%%",
+                     reading.light_percent);
+        } else {
+            ESP_LOGE(TAG, "LDR reading failed: %s",
+                     esp_err_to_name(ldr_result));
+        }
 
         ESP_LOGI(TAG, "=====================================");
 
