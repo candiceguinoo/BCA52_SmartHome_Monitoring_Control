@@ -19,16 +19,40 @@ void app_main(void)
     ESP_LOGI(TAG, "Device ID: %s", DEVICE_ID);
     ESP_LOGI(TAG, "Room ID: %d", ROOM_ID);
     ESP_LOGI(TAG, "DHT11 DATA GPIO: %d", DHT11_GPIO);
+    ESP_LOGI(TAG, "PIR DATA GPIO: %d", PIR_GPIO);
+
+    /* Initialize the PIR motion sensor. */
+    esp_err_t pir_init_result = sensor_manager_init_pir(PIR_GPIO);
+
+    if (pir_init_result == ESP_OK) {
+        ESP_LOGI(TAG, "PIR sensor initialized successfully");
+    } else {
+        ESP_LOGE(TAG, "PIR initialization failed: %s",
+                 esp_err_to_name(pir_init_result));
+    }
 
     while (1) {
-        /* Generate simulated PIR and LDR readings. */
+        /* Generate simulated LDR readings and initialize sensor data. */
         sensor_manager_read_simulated(&reading);
 
-        /* Replace simulated temperature and humidity with DHT11 data. */
+        /* Read actual temperature and humidity using DHT11. */
         esp_err_t dht_result = sensor_manager_read_dht11(
             &reading,
             DHT11_GPIO
         );
+
+        /* Read actual motion status using PIR. */
+        esp_err_t pir_result = ESP_FAIL;
+
+        if (pir_init_result == ESP_OK) {
+            pir_result = sensor_manager_read_pir(
+                &reading,
+                PIR_GPIO
+            );
+        } else {
+            reading.motion_detected = false;
+            reading.pir_valid = false;
+        }
 
         ESP_LOGI(TAG, "========== SENSOR READINGS ==========");
 
@@ -46,8 +70,13 @@ void app_main(void)
                      esp_err_to_name(dht_result));
         }
 
-        ESP_LOGI(TAG, "Motion (simulated): %s",
-                 reading.motion_detected ? "DETECTED" : "NONE");
+        if (pir_result == ESP_OK && reading.pir_valid) {
+            ESP_LOGI(TAG, "Motion: %s",
+                     reading.motion_detected ? "DETECTED" : "NONE");
+        } else {
+            ESP_LOGE(TAG, "PIR reading failed: %s",
+                     esp_err_to_name(pir_result));
+        }
 
         ESP_LOGI(TAG, "Light Raw (simulated): %u",
                  (unsigned int)reading.light_raw);
