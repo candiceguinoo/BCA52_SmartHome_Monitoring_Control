@@ -65,7 +65,10 @@ esp_err_t sensor_manager_read_dht11(
         return ESP_ERR_INVALID_ARG;
     }
 
-    initialize_reading(reading);
+    /* Clear previous DHT11 values before reading. */
+    reading->temperature_c = 0.0f;
+    reading->humidity_percent = 0.0f;
+    reading->dht11_valid = false;
 
     esp_err_t result = dht11_read(
         dht11_pin,
