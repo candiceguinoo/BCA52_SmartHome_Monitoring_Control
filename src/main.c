@@ -10,13 +10,18 @@
 #include "config/room_config.h"
 #include "network/wifi_manager.h"
 #include "sensors/sensor_manager.h"
+#include "mqtt/mqtt_manager.h"
 
 static const char *TAG = "SMART_HOME";
 
 void app_main(void)
 {
     sensor_reading_t reading;
+
     bool previous_wifi_state = false;
+    bool previous_mqtt_state = false;
+
+    TickType_t last_mqtt_publish_tick = 0;
 
     ESP_LOGI(TAG, "Smart Home Monitoring System Started");
     ESP_LOGI(TAG, "Device ID: %s", DEVICE_ID);
@@ -33,6 +38,18 @@ void app_main(void)
     } else {
         ESP_LOGE(TAG, "Wi-Fi initialization failed: %s",
                  esp_err_to_name(wifi_result));
+    }
+
+    /* Initialize the MQTT client after Wi-Fi setup. */
+    if (wifi_result == ESP_OK) {
+        esp_err_t mqtt_result = mqtt_manager_init();
+
+        if (mqtt_result == ESP_OK) {
+            ESP_LOGI(TAG, "MQTT initialization successful");
+        } else {
+            ESP_LOGE(TAG, "MQTT initialization failed: %s",
+                     esp_err_to_name(mqtt_result));
+        }
     }
 
     /* Initialize the PIR motion sensor. */
@@ -55,6 +72,9 @@ void app_main(void)
                  esp_err_to_name(ldr_init_result));
     }
 
+    /* Start the MQTT publishing interval. */
+    last_mqtt_publish_tick = xTaskGetTickCount();
+
     while (1) {
         /* Monitor Wi-Fi connection state. */
         bool current_wifi_state = wifi_manager_is_connected();
@@ -64,6 +84,16 @@ void app_main(void)
                      current_wifi_state ? "CONNECTED" : "DISCONNECTED");
 
             previous_wifi_state = current_wifi_state;
+        }
+
+        /* Monitor MQTT connection state. */
+        bool current_mqtt_state = mqtt_manager_is_connected();
+
+        if (current_mqtt_state != previous_mqtt_state) {
+            ESP_LOGI(TAG, "MQTT status: %s",
+                     current_mqtt_state ? "CONNECTED" : "DISCONNECTED");
+
+            previous_mqtt_state = current_mqtt_state;
         }
 
         /* Initialize sensor data with simulated readings. */
@@ -135,6 +165,33 @@ void app_main(void)
         }
 
         ESP_LOGI(TAG, "=====================================");
+
+        /* Publish sensor data at the configured MQTT interval. */
+        TickType_t current_tick = xTaskGetTickCount();
+
+        if ((current_tick - last_mqtt_publish_tick) >=
+            pdMS_TO_TICKS(MQTT_PUBLISH_INTERVAL_MS)) {
+
+            last_mqtt_publish_tick = current_tick;
+
+            if (wifi_manager_is_connected() &&
+                mqtt_manager_is_connected()) {
+
+                ESP_LOGI(TAG, "Publishing sensor readings to MQTT");
+
+                esp_err_t publish_result =
+                    mqtt_manager_publish(&reading);
+
+                if (publish_result != ESP_OK) {
+                    ESP_LOGE(TAG, "MQTT publishing failed: %s",
+                             esp_err_to_name(publish_result));
+                }
+
+            } else {
+                ESP_LOGW(TAG,
+                         "MQTT publishing skipped: network unavailable");
+            }
+        }
 
         vTaskDelay(pdMS_TO_TICKS(SENSOR_SAMPLE_INTERVAL_MS));
     }
