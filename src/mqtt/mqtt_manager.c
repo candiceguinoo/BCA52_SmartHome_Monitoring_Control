@@ -28,6 +28,11 @@ extern const uint8_t _binary_emqxsl_ca_crt_end[];
 static esp_mqtt_client_handle_t mqtt_client = NULL;
 static volatile bool mqtt_connected = false;
 
+
+/* =========================================================
+ * MQTT EVENT HANDLER
+ * ========================================================= */
+
 static void mqtt_event_handler(
     void *handler_args,
     esp_event_base_t base,
@@ -40,22 +45,29 @@ static void mqtt_event_handler(
     (void)event_data;
 
     switch ((esp_mqtt_event_id_t)event_id) {
+
         case MQTT_EVENT_CONNECTED:
             mqtt_connected = true;
-            ESP_LOGI(TAG, "Connected securely to EMQX broker");
+
+            ESP_LOGI(TAG,
+                     "Connected securely to EMQX broker");
             break;
 
         case MQTT_EVENT_DISCONNECTED:
             mqtt_connected = false;
-            ESP_LOGW(TAG, "Disconnected from EMQX broker");
+
+            ESP_LOGW(TAG,
+                     "Disconnected from EMQX broker");
             break;
 
         case MQTT_EVENT_ERROR:
-            ESP_LOGE(TAG, "MQTT connection error");
+            ESP_LOGE(TAG,
+                     "MQTT connection error");
             break;
 
         case MQTT_EVENT_PUBLISHED:
-            ESP_LOGI(TAG, "MQTT message published successfully");
+            ESP_LOGI(TAG,
+                     "MQTT message published successfully");
             break;
 
         default:
@@ -63,15 +75,26 @@ static void mqtt_event_handler(
     }
 }
 
+
+/* =========================================================
+ * MQTT INITIALIZATION
+ * ========================================================= */
+
 esp_err_t mqtt_manager_init(void)
 {
     if (mqtt_client != NULL) {
-        ESP_LOGW(TAG, "MQTT client is already initialized");
+        ESP_LOGW(TAG,
+                 "MQTT client is already initialized");
+
         return ESP_OK;
     }
 
-    if (MQTT_USERNAME[0] == '\0' || MQTT_PASSWORD[0] == '\0') {
-        ESP_LOGE(TAG, "MQTT credentials are missing");
+    if (MQTT_USERNAME[0] == '\0' ||
+        MQTT_PASSWORD[0] == '\0') {
+
+        ESP_LOGE(TAG,
+                 "MQTT credentials are missing");
+
         return ESP_ERR_INVALID_STATE;
     }
 
@@ -83,18 +106,22 @@ esp_err_t mqtt_manager_init(void)
             .verification = {
                 .certificate =
                     (const char *)_binary_emqxsl_ca_crt_start,
+
                 .certificate_len =
                     _binary_emqxsl_ca_crt_end -
                     _binary_emqxsl_ca_crt_start
             }
         },
+
         .credentials = {
             .username = MQTT_USERNAME,
             .client_id = DEVICE_ID,
+
             .authentication = {
                 .password = MQTT_PASSWORD
             }
         },
+
         .session = {
             .keepalive = MQTT_KEEPALIVE_SECONDS
         }
@@ -103,7 +130,9 @@ esp_err_t mqtt_manager_init(void)
     mqtt_client = esp_mqtt_client_init(&mqtt_config);
 
     if (mqtt_client == NULL) {
-        ESP_LOGE(TAG, "Failed to initialize MQTT client");
+        ESP_LOGE(TAG,
+                 "Failed to initialize MQTT client");
+
         return ESP_FAIL;
     }
 
@@ -115,16 +144,20 @@ esp_err_t mqtt_manager_init(void)
     );
 
     if (result != ESP_OK) {
-        ESP_LOGE(TAG, "Failed to register MQTT event handler: %s",
+        ESP_LOGE(TAG,
+                 "Failed to register MQTT event handler: %s",
                  esp_err_to_name(result));
+
         return result;
     }
 
     result = esp_mqtt_client_start(mqtt_client);
 
     if (result != ESP_OK) {
-        ESP_LOGE(TAG, "Failed to start MQTT client: %s",
+        ESP_LOGE(TAG,
+                 "Failed to start MQTT client: %s",
                  esp_err_to_name(result));
+
         return result;
     }
 
@@ -134,24 +167,99 @@ esp_err_t mqtt_manager_init(void)
     return ESP_OK;
 }
 
+
+/* =========================================================
+ * MQTT CONNECTION STATUS
+ * ========================================================= */
+
 bool mqtt_manager_is_connected(void)
 {
     return mqtt_connected;
 }
 
+
+/* =========================================================
+ * MQTT SENSOR DATA PUBLISHING
+ * ========================================================= */
+
 esp_err_t mqtt_manager_publish(const sensor_reading_t *reading)
 {
     if (reading == NULL) {
+        ESP_LOGE(TAG,
+                 "Cannot publish: sensor reading is NULL");
+
         return ESP_ERR_INVALID_ARG;
     }
 
     if (mqtt_client == NULL || !mqtt_connected) {
-        ESP_LOGW(TAG, "Cannot publish: MQTT is disconnected");
+        ESP_LOGW(TAG,
+                 "Cannot publish: MQTT is disconnected");
+
         return ESP_ERR_INVALID_STATE;
     }
 
     char topic[MQTT_TOPIC_BUFFER_SIZE];
     char payload[MQTT_PAYLOAD_BUFFER_SIZE];
+
+
+    /* -----------------------------------------------------
+     * STEP 1: CHECK SENSOR DATA BEFORE JSON GENERATION
+     * ----------------------------------------------------- */
+
+    ESP_LOGI(TAG,
+             "========== MQTT DATA CHECK ==========");
+
+    ESP_LOGI(TAG,
+             "Room ID: %d",
+             reading->room_id);
+
+    ESP_LOGI(TAG,
+             "Device ID: %s",
+             reading->device_id);
+
+    ESP_LOGI(TAG,
+             "Timestamp: %lld",
+             (long long)reading->timestamp_us);
+
+    ESP_LOGI(TAG,
+             "Temperature: %.1f C",
+             reading->temperature_c);
+
+    ESP_LOGI(TAG,
+             "Humidity: %.1f%%",
+             reading->humidity_percent);
+
+    ESP_LOGI(TAG,
+             "DHT11 Valid: %s",
+             reading->dht11_valid ? "true" : "false");
+
+    ESP_LOGI(TAG,
+             "Motion: %s",
+             reading->motion_detected ? "DETECTED" : "NONE");
+
+    ESP_LOGI(TAG,
+             "PIR Valid: %s",
+             reading->pir_valid ? "true" : "false");
+
+    ESP_LOGI(TAG,
+             "Light Raw: %u",
+             (unsigned int)reading->light_raw);
+
+    ESP_LOGI(TAG,
+             "Light Percent: %.2f%%",
+             reading->light_percent);
+
+    ESP_LOGI(TAG,
+             "LDR Valid: %s",
+             reading->ldr_valid ? "true" : "false");
+
+    ESP_LOGI(TAG,
+             "=====================================");
+
+
+    /* -----------------------------------------------------
+     * STEP 2: GENERATE MQTT TOPIC
+     * ----------------------------------------------------- */
 
     int topic_length = snprintf(
         topic,
@@ -161,10 +269,19 @@ esp_err_t mqtt_manager_publish(const sensor_reading_t *reading)
         reading->device_id
     );
 
-    if (topic_length < 0 || topic_length >= sizeof(topic)) {
-        ESP_LOGE(TAG, "MQTT topic buffer is too small");
+    if (topic_length < 0 ||
+        topic_length >= sizeof(topic)) {
+
+        ESP_LOGE(TAG,
+                 "MQTT topic buffer is too small");
+
         return ESP_ERR_INVALID_SIZE;
     }
+
+
+    /* -----------------------------------------------------
+     * STEP 3: CONVERT SENSOR DATA INTO JSON
+     * ----------------------------------------------------- */
 
     int payload_length = snprintf(
         payload,
@@ -182,6 +299,7 @@ esp_err_t mqtt_manager_publish(const sensor_reading_t *reading)
             "\"light_percent\":%.2f,"
             "\"ldr_valid\":%s"
         "}",
+
         reading->room_id,
         reading->device_id,
         (long long)reading->timestamp_us,
@@ -195,10 +313,34 @@ esp_err_t mqtt_manager_publish(const sensor_reading_t *reading)
         reading->ldr_valid ? "true" : "false"
     );
 
-    if (payload_length < 0 || payload_length >= sizeof(payload)) {
-        ESP_LOGE(TAG, "MQTT payload buffer is too small");
+    if (payload_length < 0 ||
+        payload_length >= sizeof(payload)) {
+
+        ESP_LOGE(TAG,
+                 "MQTT payload buffer is too small");
+
         return ESP_ERR_INVALID_SIZE;
     }
+
+
+    /* -----------------------------------------------------
+     * STEP 4: DISPLAY GENERATED JSON
+     * ----------------------------------------------------- */
+
+    ESP_LOGI(TAG,
+             "========== MQTT JSON PAYLOAD ==========");
+
+    ESP_LOGI(TAG,
+             "%s",
+             payload);
+
+    ESP_LOGI(TAG,
+             "========================================");
+
+
+    /* -----------------------------------------------------
+     * STEP 5: PUBLISH SENSOR DATA TO EMQX
+     * ----------------------------------------------------- */
 
     int message_id = esp_mqtt_client_publish(
         mqtt_client,
@@ -210,12 +352,19 @@ esp_err_t mqtt_manager_publish(const sensor_reading_t *reading)
     );
 
     if (message_id < 0) {
-        ESP_LOGE(TAG, "Failed to publish MQTT message");
+        ESP_LOGE(TAG,
+                 "Failed to publish MQTT message");
+
         return ESP_FAIL;
     }
 
-    ESP_LOGI(TAG, "Published sensor data. Message ID: %d", message_id);
-    ESP_LOGI(TAG, "Topic: %s", topic);
+    ESP_LOGI(TAG,
+             "Published sensor data. Message ID: %d",
+             message_id);
+
+    ESP_LOGI(TAG,
+             "Topic: %s",
+             topic);
 
     return ESP_OK;
 }

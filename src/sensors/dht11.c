@@ -1,3 +1,4 @@
+
 #include "dht11.h"
 
 #include <stdint.h>
@@ -5,10 +6,13 @@
 
 #include "esp_rom_sys.h"
 #include "esp_timer.h"
+#include "esp_log.h"
 
 #define DHT11_START_LOW_US          20000
-#define DHT11_RESPONSE_TIMEOUT_US   100
+#define DHT11_RESPONSE_TIMEOUT_US   150
 #define DHT11_BIT_THRESHOLD_US      50
+
+static const char *TAG = "DHT11";
 
 static bool wait_for_level(
     gpio_num_t pin,
@@ -63,10 +67,19 @@ esp_err_t dht11_read(
     gpio_set_level(pin, 1);
     esp_rom_delay_us(30);
 
-    /* Wait for the sensor response. */
-    if (!wait_for_level(pin, 0, DHT11_RESPONSE_TIMEOUT_US) ||
-        !wait_for_level(pin, 1, DHT11_RESPONSE_TIMEOUT_US) ||
-        !wait_for_level(pin, 0, DHT11_RESPONSE_TIMEOUT_US)) {
+    /* Check each stage of the sensor response. */
+    if (!wait_for_level(pin, 0, DHT11_RESPONSE_TIMEOUT_US)) {
+        ESP_LOGW(TAG, "Timeout: waiting for response LOW");
+        return ESP_ERR_TIMEOUT;
+    }
+
+    if (!wait_for_level(pin, 1, DHT11_RESPONSE_TIMEOUT_US)) {
+        ESP_LOGW(TAG, "Timeout: waiting for response HIGH");
+        return ESP_ERR_TIMEOUT;
+    }
+
+    if (!wait_for_level(pin, 0, DHT11_RESPONSE_TIMEOUT_US)) {
+        ESP_LOGW(TAG, "Timeout: waiting for response DATA LOW");
         return ESP_ERR_TIMEOUT;
     }
 
@@ -74,12 +87,14 @@ esp_err_t dht11_read(
     for (int bit = 0; bit < 40; bit++) {
 
         if (!wait_for_level(pin, 1, DHT11_RESPONSE_TIMEOUT_US)) {
+            ESP_LOGW(TAG, "Timeout: waiting for bit %d HIGH", bit);
             return ESP_ERR_TIMEOUT;
         }
 
         int64_t pulse_start = esp_timer_get_time();
 
         if (!wait_for_level(pin, 0, DHT11_RESPONSE_TIMEOUT_US)) {
+            ESP_LOGW(TAG, "Timeout: waiting for bit %d LOW", bit);
             return ESP_ERR_TIMEOUT;
         }
 
@@ -97,6 +112,7 @@ esp_err_t dht11_read(
         (uint8_t)(data[0] + data[1] + data[2] + data[3]);
 
     if (checksum != data[4]) {
+        ESP_LOGW(TAG, "Checksum mismatch");
         return ESP_ERR_INVALID_CRC;
     }
 
