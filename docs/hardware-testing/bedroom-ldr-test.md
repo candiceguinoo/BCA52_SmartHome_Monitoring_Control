@@ -12,21 +12,21 @@
 | Sensor | Light Dependent Resistor (LDR) |
 | ADC GPIO | GPIO 1 |
 | Resistor | 10kΩ |
-| Test Status | PENDING |
+| Test Status | PASS |
 
 ## 2. Hardware Configuration
 
-The LDR uses an analog voltage divider connected to GPIO 1 of the ESP32-S3.
+The Bedroom LDR is connected to GPIO 1 of the ESP32-S3 using a voltage divider with a 10kΩ resistor.
 
 ### Wiring
 
 | Component | Connection |
 |---|---|
-| LDR | 3.3V to GPIO 1 junction |
-| 10kΩ resistor | GPIO 1 junction to GND |
-| ADC input | GPIO 1 |
+| 3.3V | One terminal of the LDR |
+| LDR other terminal | GPIO 1 and one terminal of the 10kΩ resistor |
+| 10kΩ resistor other terminal | GND |
 
-### Voltage Divider
+### Voltage Divider Configuration
 
 ```text
        ESP32-S3 3.3V
@@ -37,43 +37,131 @@ The LDR uses an analog voltage divider connected to GPIO 1 of the ESP32-S3.
              |
            10kΩ
              |
-         ESP32-S3 GND
+        ESP32-S3 GND
 ```
 
 ## 3. Test Procedure
 
-The following tests will be performed once the Bedroom hardware is available:
-
-1. Connect the LDR and 10kΩ resistor according to the wiring configuration.
+1. Connect the LDR circuit to GPIO 1 of the ESP32-S3.
 2. Upload the Bedroom firmware.
 3. Open the serial monitor at 115200 baud.
-4. Observe the ADC readings under normal room lighting.
-5. Shine a flashlight on the LDR and record the readings.
-6. Cover the LDR to simulate darkness and record the readings.
-7. Verify the corresponding light readings in MQTT telemetry.
+4. Observe the sensor readings under normal room lighting.
+5. Direct a flashlight toward the LDR and observe the changes.
+6. Cover the LDR completely to simulate darkness.
+7. Check the raw ADC and normalized light percentage.
+8. Verify that `ldr_valid` remains true.
+9. Verify the corresponding sensor readings through MQTTX.
 
 ## 4. Test Results
 
-| Lighting Condition | Expected Behavior | Actual Result | Status |
+### 4.1 Normal Room Lighting
+
+| Reading | Observed Value |
+|---|---:|
+| Light Raw | 57–61 |
+| Light Level (normalized) | 1.39–1.49% |
+| LDR Valid | true |
+
+The LDR produced low and relatively stable readings under normal room lighting.
+
+### 4.2 Flashlight
+
+| Reading | Observed Value |
+|---|---:|
+| Light Raw | 829–3973 |
+| Light Level (normalized) | 20.24–97.02% |
+| LDR Valid | true |
+
+When a flashlight was directed toward the LDR, the ADC readings increased significantly. This confirms that the sensor responds to increased light intensity.
+
+### 4.3 Fully Covered (Darkness)
+
+| Reading | Observed Value |
+|---|---:|
+| Light Raw | 0–63 |
+| Light Level (normalized) | 0.00–1.54% |
+| LDR Valid | true |
+
+When the LDR was completely covered, the readings decreased to zero or near zero, indicating a dark environment.
+
+### 4.4 Summary of Results
+
+| Test Condition | Expected Result | Actual Result | Status |
 |---|---|---|---|
-| Normal room lighting | ADC reading reflects ambient light | Not yet tested | PENDING |
-| Bright light | ADC reading changes in response to increased light | Not yet tested | PENDING |
-| Darkness | ADC reading changes in response to reduced light | Not yet tested | PENDING |
-| Sensor validity | `ldr_valid` is true | Not yet tested | PENDING |
-| MQTT telemetry | Light readings published successfully | Not yet tested | PENDING |
+| Normal room lighting | Low and stable readings | 57–61 ADC | PASS |
+| Flashlight | Increased ADC readings | 829–3973 ADC | PASS |
+| Darkness | Very low ADC readings | 0–63 ADC | PASS |
+| Sensor validity | Valid sensor readings | `ldr_valid: true` | PASS |
+| Light level response | Changes according to light intensity | Confirmed | PASS |
 
 ## 5. MQTT Verification
 
-Expected MQTT topic:
+The Bedroom ESP32 successfully published LDR readings to the MQTT broker.
+
+**MQTT Topic:**
 
 `smarthome/rooms/3/devices/esp32s3-bedroom-01/telemetry`
 
-The `light_raw`, `light_percent`, and `ldr_valid` fields will be checked after physical testing.
+**Normal room lighting payload:**
+
+```json
+{
+  "room_id": 3,
+  "device_id": "esp32s3-bedroom-01",
+  "timestamp_us": 499901889,
+  "temperature_c": 27.5,
+  "humidity_percent": 80.6,
+  "dht11_valid": true,
+  "motion_detected": false,
+  "pir_valid": true,
+  "light_raw": 60,
+  "light_percent": 1.47,
+  "ldr_valid": true
+}
+```
+
+**Flashlight payload:**
+
+```json
+{
+  "room_id": 3,
+  "device_id": "esp32s3-bedroom-01",
+  "timestamp_us": 550901891,
+  "temperature_c": 27.5,
+  "humidity_percent": 80.4,
+  "dht11_valid": true,
+  "motion_detected": false,
+  "pir_valid": true,
+  "light_raw": 2984,
+  "light_percent": 72.87,
+  "ldr_valid": true
+}
+```
+
+**Darkness payload:**
+
+```json
+{
+  "room_id": 3,
+  "device_id": "esp32s3-bedroom-01",
+  "timestamp_us": 20511891,
+  "temperature_c": 27.4,
+  "humidity_percent": 80.4,
+  "dht11_valid": true,
+  "motion_detected": false,
+  "pir_valid": true,
+  "light_raw": 0,
+  "light_percent": 0.00,
+  "ldr_valid": true
+}
+```
+
+The MQTT telemetry values matched the sensor readings displayed in the serial monitor. MQTT publishing was successful under all verified test conditions.
 
 ## 6. Conclusion
 
-The Bedroom LDR is configured to use GPIO 1 on the ESP32-S3 DevKitC-1. The firmware successfully compiles for the Bedroom environment.
+The Bedroom LDR hardware test was successful. The sensor responded correctly to normal room lighting, increased light from a flashlight, and darkness. The ADC readings changed according to the light conditions, and `ldr_valid` remained true throughout the test.
 
-Physical LDR operation and MQTT telemetry verification remain pending until the Bedroom hardware is available.
+MQTT telemetry was also successfully published and verified through MQTTX.
 
-**Overall Hardware Test Result: PENDING**
+**Overall Hardware Test Result: PASS**
