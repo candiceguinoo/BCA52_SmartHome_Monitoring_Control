@@ -1,4 +1,4 @@
-# Kitchen ESP32 – DHT11 Hardware Test Report
+﻿# Kitchen ESP32 â€“ DHT11 Hardware Test Report
 
 ## 1. Test Information
 
@@ -35,24 +35,24 @@ The DHT11 successfully returned temperature and humidity readings. However, inte
 
 Observed readings from the serial monitor:
 
-| Temperature (°C) | Humidity (%) | Result |
+| Temperature (deg C) | Humidity (%) | Result |
 |---:|---:|---|
 | 27.3 | 87.6 | Success |
 | 27.7 | 93.4 | Success |
-| — | — | Timeout |
+| â€” | â€” | Timeout |
 | 27.7 | 86.4 | Success |
-| — | — | Timeout |
+| â€” | â€” | Timeout |
 | 27.6 | 86.4 | Success |
 | 27.6 | 86.4 | Success |
 | 27.5 | 86.6 | Success |
 | 27.5 | 86.6 | Success |
-| — | — | Timeout |
+| â€” | â€” | Timeout |
 | 27.5 | 86.8 | Success |
 | 27.4 | 86.9 | Success |
 
 **Observed measurement ranges:**
-- Temperature: 27.3°C–27.7°C
-- Humidity: 86.4%–93.4%
+- Temperature: 27.3deg Câ€“27.7deg C
+- Humidity: 86.4%â€“93.4%
 
 **Observed error:**
 
@@ -108,6 +108,72 @@ I (117148) SMART_HOME: Humidity: 86.9%
 
 The initial Kitchen ESP32 DHT11 hardware test successfully demonstrated temperature and humidity data acquisition using GPIO 4.
 
-The sensor produced temperature readings between 27.3°C and 27.7°C and humidity readings between 86.4% and 93.4%. However, intermittent communication timeouts were observed.
+The sensor produced temperature readings between 27.3deg C and 27.7deg C and humidity readings between 86.4% and 93.4%. However, intermittent communication timeouts were observed.
 
 The DHT11 is therefore considered partially functional, with further troubleshooting required before it can be declared fully operational.
+
+## MQTT Telemetry Verification
+
+**Result: PASS - ESP32 to EMQX to MQTTX
+
+The Kitchen ESP32 successfully collected actual sensor readings, generated the MQTT JSON payload, and transmitted the data to the EMQX broker. The received MQTTX message matched the MQTT Manager payload and sensor readings shown in the terminal.
+
+### Test Configuration
+
+- Environment: Kitchen
+- Room ID: 1
+- Device ID: `esp32-kitchen-01`
+- MQTT Topic: `smarthome/rooms/1/devices/esp32-kitchen-01/telemetry`
+- QoS: 0
+
+### Verified Sensor Readings
+
+| Parameter | Terminal / MQTT Manager | MQTTX |
+|---|---:|---:|
+| Temperature | 27.3 deg C | 27.3 deg C |
+| Humidity | 86.1% | 86.1% |
+| DHT11 Valid | true | true |
+| Motion | NONE | false |
+| PIR Valid | true | true |
+| Light Raw | 0 | 0 |
+| Light Level | 0.00% | 0.00% |
+| LDR Valid | true | true |
+| Timestamp | 275531474 | 275531474 |
+
+### MQTTX Received Payload
+
+Topic: `smarthome/rooms/1/devices/esp32-kitchen-01/telemetry`
+
+QoS: 0
+
+```json
+{
+  "room_id": 1,
+  "device_id": "esp32-kitchen-01",
+  "timestamp_us": 275531474,
+  "temperature_c": 27.3,
+  "humidity_percent": 86.1,
+  "dht11_valid": true,
+  "motion_detected": false,
+  "pir_valid": true,
+  "light_raw": 0,
+  "light_percent": 0.00,
+  "ldr_valid": true
+}
+```
+
+### Terminal Verification
+
+The terminal displayed the same sensor readings, and the MQTT Manager generated the JSON payload with the same values and timestamp.
+
+The MQTT Manager also reported:
+
+```text
+Published sensor data. Message ID: 10923
+Topic: smarthome/rooms/1/devices/esp32-kitchen-01/telemetry
+MQTT message published successfully
+```
+
+### Conclusion
+
+The test successfully verified the sensor data flow from the Kitchen ESP32 to the EMQX MQTT broker and MQTTX client. The terminal readings, MQTT Manager payload, and MQTTX received message matched, confirming successful telemetry transmission and reception.
