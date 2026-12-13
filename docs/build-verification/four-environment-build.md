@@ -68,8 +68,10 @@ All four firmware environments compiled successfully without build failures.
 
 The four PlatformIO environments of the Smart Home Monitoring and Control project successfully passed firmware compilation using ESP-IDF 6.0.1.
 
-This confirms that the project can compile for both ESP32 DevKit V1 and ESP32-S3 DevKitC-1 targets.
+The latest verification was performed after integrating the MQTT-controlled SG90 servo motor into the Living Room environment. All four environments compiled successfully, confirming that the servo integration did not introduce build failures in the other room configurations.
 
-This verification covers software compilation only. It does not confirm physical sensor operation or hardware functionality for the Bedroom and Living Room, which still require actual hardware testing.
+The Living Room servo was also successfully tested using MQTT commands. The `UNLOCK` command moved the servo to 90 degrees, while the `LOCK` command moved it to 0 degrees.
+
+This verification confirms successful firmware compilation across all four environments. Physical hardware functionality is documented separately in the corresponding hardware-testing reports.
 
 **Overall Build Verification Result: PASS**
