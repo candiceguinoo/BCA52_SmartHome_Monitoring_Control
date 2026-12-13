@@ -12,6 +12,10 @@
 #include "sensors/sensor_manager.h"
 #include "mqtt/mqtt_manager.h"
 
+#if ROOM_ID == 4
+#include "actuators/servo.h"
+#endif
+
 static const char *TAG = "SMART_HOME";
 
 void app_main(void)
@@ -29,6 +33,20 @@ void app_main(void)
     ESP_LOGI(TAG, "DHT11 DATA GPIO: %d", DHT11_GPIO);
     ESP_LOGI(TAG, "PIR DATA GPIO: %d", PIR_GPIO);
     ESP_LOGI(TAG, "LDR ADC GPIO: %d", LDR_GPIO);
+
+#if ROOM_ID == 4
+    ESP_LOGI(TAG, "SG90 Servo GPIO: %d", SERVO_GPIO);
+
+    /* Initialize the Living Room SG90 servo. */
+    esp_err_t servo_result = servo_init();
+
+    if (servo_result == ESP_OK) {
+        ESP_LOGI(TAG, "SG90 servo initialized successfully");
+    } else {
+        ESP_LOGE(TAG, "Servo initialization failed: %s",
+                 esp_err_to_name(servo_result));
+    }
+#endif
 
     /* Initialize Wi-Fi station. */
     esp_err_t wifi_result = wifi_manager_init();
@@ -72,11 +90,9 @@ void app_main(void)
                  esp_err_to_name(ldr_init_result));
     }
 
-    /* Start the MQTT publishing interval. */
     last_mqtt_publish_tick = xTaskGetTickCount();
 
     while (1) {
-        /* Monitor Wi-Fi connection state. */
         bool current_wifi_state = wifi_manager_is_connected();
 
         if (current_wifi_state != previous_wifi_state) {
@@ -86,7 +102,6 @@ void app_main(void)
             previous_wifi_state = current_wifi_state;
         }
 
-        /* Monitor MQTT connection state. */
         bool current_mqtt_state = mqtt_manager_is_connected();
 
         if (current_mqtt_state != previous_mqtt_state) {
@@ -96,16 +111,13 @@ void app_main(void)
             previous_mqtt_state = current_mqtt_state;
         }
 
-        /* Initialize sensor data with simulated readings. */
         sensor_manager_read_simulated(&reading);
 
-        /* Read actual temperature and humidity using DHT11. */
         esp_err_t dht_result = sensor_manager_read_dht11(
             &reading,
             DHT11_GPIO
         );
 
-        /* Read actual motion status using PIR. */
         esp_err_t pir_result = ESP_FAIL;
 
         if (pir_init_result == ESP_OK) {
@@ -118,7 +130,6 @@ void app_main(void)
             reading.pir_valid = false;
         }
 
-        /* Read actual light level using LDR. */
         esp_err_t ldr_result = ESP_FAIL;
 
         if (ldr_init_result == ESP_OK) {
@@ -130,7 +141,6 @@ void app_main(void)
         }
 
         ESP_LOGI(TAG, "========== SENSOR READINGS ==========");
-
         ESP_LOGI(TAG, "Room ID: %d", reading.room_id);
         ESP_LOGI(TAG, "Device ID: %s", reading.device_id);
 
@@ -166,7 +176,6 @@ void app_main(void)
 
         ESP_LOGI(TAG, "=====================================");
 
-        /* Publish sensor data at the configured MQTT interval. */
         TickType_t current_tick = xTaskGetTickCount();
 
         if ((current_tick - last_mqtt_publish_tick) >=

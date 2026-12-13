@@ -31,4 +31,7 @@
 #define LDR_GPIO                        GPIO_NUM_34
 #endif
 
+/* SG90 Servo PWM pin */
+#define SERVO_GPIO                      GPIO_NUM_5
+
 #endif /* APP_CONFIG_H */
