@@ -1,3 +1,4 @@
+
 #include "sensor_manager.h"
 
 #include <stdio.h>
@@ -5,13 +6,27 @@
 
 #include "esp_timer.h"
 #include "esp_random.h"
+
 #include "dht11.h"
 #include "pir.h"
 #include "ldr.h"
 
-/* Initialize common device information. */
-static void initialize_reading(sensor_reading_t *reading)
+/* =========================================================
+ * SENSOR READING INITIALIZATION
+ * ========================================================= */
+
+/**
+ * Initialize common information for a sensor reading.
+ *
+ * Clears the structure and assigns the current room ID,
+ * device ID, and device uptime timestamp.
+ */
+void sensor_manager_init_reading(sensor_reading_t *reading)
 {
+    if (reading == NULL) {
+        return;
+    }
+
     memset(reading, 0, sizeof(*reading));
 
     reading->room_id = ROOM_ID;
@@ -23,17 +38,27 @@ static void initialize_reading(sensor_reading_t *reading)
         DEVICE_ID
     );
 
+    /* Device uptime in microseconds, not Unix epoch time. */
     reading->timestamp_us = esp_timer_get_time();
 }
 
-/* Generate simulated sensor readings for software testing. */
+/* =========================================================
+ * SIMULATED SENSOR READINGS
+ * ========================================================= */
+
+/**
+ * Generate simulated readings for software testing.
+ *
+ * This function is retained for testing purposes.
+ * Normal hardware operation must use actual sensor readings.
+ */
 void sensor_manager_read_simulated(sensor_reading_t *reading)
 {
     if (reading == NULL) {
         return;
     }
 
-    initialize_reading(reading);
+    sensor_manager_init_reading(reading);
 
     /* Simulated DHT11 readings. */
     reading->temperature_c =
@@ -45,11 +70,14 @@ void sensor_manager_read_simulated(sensor_reading_t *reading)
     reading->dht11_valid = true;
 
     /* Simulated PIR reading. */
-    reading->motion_detected = (esp_random() % 2) != 0;
+    reading->motion_detected =
+        (esp_random() % 2) != 0;
+
     reading->pir_valid = true;
 
     /* Simulated LDR reading. */
-    reading->light_raw = (uint16_t)(esp_random() % 4096);
+    reading->light_raw =
+        (uint16_t)(esp_random() % 4096);
 
     reading->light_percent =
         ((float)reading->light_raw / 4095.0f) * 100.0f;
@@ -57,7 +85,13 @@ void sensor_manager_read_simulated(sensor_reading_t *reading)
     reading->ldr_valid = true;
 }
 
-/* Read actual temperature and humidity using DHT11. */
+/* =========================================================
+ * DHT11 TEMPERATURE AND HUMIDITY
+ * ========================================================= */
+
+/**
+ * Read actual temperature and humidity using DHT11.
+ */
 esp_err_t sensor_manager_read_dht11(
     sensor_reading_t *reading,
     gpio_num_t dht11_pin
@@ -67,6 +101,7 @@ esp_err_t sensor_manager_read_dht11(
         return ESP_ERR_INVALID_ARG;
     }
 
+    /* Reset previous sensor values before reading. */
     reading->temperature_c = 0.0f;
     reading->humidity_percent = 0.0f;
     reading->dht11_valid = false;
@@ -82,13 +117,21 @@ esp_err_t sensor_manager_read_dht11(
     return result;
 }
 
-/* Initialize the PIR motion sensor. */
+/* =========================================================
+ * PIR MOTION SENSOR
+ * ========================================================= */
+
+/**
+ * Initialize the PIR motion sensor.
+ */
 esp_err_t sensor_manager_init_pir(gpio_num_t pir_pin)
 {
     return pir_init(pir_pin);
 }
 
-/* Read actual motion status using the PIR sensor. */
+/**
+ * Read actual motion status using the PIR sensor.
+ */
 esp_err_t sensor_manager_read_pir(
     sensor_reading_t *reading,
     gpio_num_t pir_pin
@@ -111,13 +154,21 @@ esp_err_t sensor_manager_read_pir(
     return result;
 }
 
-/* Initialize the LDR analog input. */
+/* =========================================================
+ * LDR LIGHT SENSOR
+ * ========================================================= */
+
+/**
+ * Initialize the LDR analog input.
+ */
 esp_err_t sensor_manager_init_ldr(gpio_num_t ldr_pin)
 {
     return ldr_init(ldr_pin);
 }
 
-/* Read actual light level using the LDR sensor. */
+/**
+ * Read actual light level using the LDR sensor.
+ */
 esp_err_t sensor_manager_read_ldr(sensor_reading_t *reading)
 {
     if (reading == NULL) {
