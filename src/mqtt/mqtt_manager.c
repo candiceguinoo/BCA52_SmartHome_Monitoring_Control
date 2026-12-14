@@ -1,3 +1,4 @@
+
 #include <stdio.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -14,7 +15,7 @@
 #include "mqtt_manager.h"
 
 #if ROOM_ID == 4
-#include "actuators/servo.h"
+#include "tasks/servo_task.h"
 #endif
 
 static const char *TAG = "MQTT_MANAGER";
@@ -32,6 +33,7 @@ static esp_mqtt_client_handle_t mqtt_client = NULL;
 static volatile bool mqtt_connected = false;
 
 #if ROOM_ID == 4
+
 static char servo_command_topic[MQTT_TOPIC_BUFFER_SIZE];
 
 static void handle_servo_command(
@@ -40,31 +42,38 @@ static void handle_servo_command(
 )
 {
     if (data == NULL || data_length <= 0) {
+        ESP_LOGW(TAG, "Rejected empty servo command");
         return;
     }
+
+    servo_command_t command;
 
     if (data_length == 4 &&
         memcmp(data, "LOCK", 4) == 0) {
 
-        ESP_LOGI(TAG, "Received servo command: LOCK");
-
-        if (servo_set_angle(0) == ESP_OK) {
-            ESP_LOGI(TAG, "Door lock position selected");
-        }
+        command = SERVO_COMMAND_LOCK;
 
     } else if (data_length == 6 &&
                memcmp(data, "UNLOCK", 6) == 0) {
 
-        ESP_LOGI(TAG, "Received servo command: UNLOCK");
-
-        if (servo_set_angle(90) == ESP_OK) {
-            ESP_LOGI(TAG, "Door unlock position selected");
-        }
+        command = SERVO_COMMAND_UNLOCK;
 
     } else {
-        ESP_LOGW(TAG, "Unknown servo command received");
+        ESP_LOGW(TAG, "Rejected invalid servo command");
+        return;
     }
+
+    esp_err_t result = servo_task_send_command(command);
+
+    if (result != ESP_OK) {
+        ESP_LOGE(TAG, "Failed to queue servo command: %s",
+                 esp_err_to_name(result));
+        return;
+    }
+
+    ESP_LOGI(TAG, "Servo command accepted and queued");
 }
+
 #endif
 
 /* =========================================================
@@ -123,6 +132,8 @@ static void mqtt_event_handler(
             if (event != NULL &&
                 event->topic != NULL &&
                 event->data != NULL &&
+                event->topic_len > 0 &&
+                event->data_len > 0 &&
                 (size_t)event->topic_len ==
                     strlen(servo_command_topic) &&
                 memcmp(
