@@ -8,8 +8,8 @@
  * SENSOR CONFIGURATION
  * ========================================================= */
 
-#define SENSOR_SAMPLE_INTERVAL_MS       5000
-#define MQTT_PUBLISH_INTERVAL_MS         10000
+#define SENSOR_SAMPLE_INTERVAL_MS       2000
+#define MQTT_PUBLISH_INTERVAL_MS         2000
 #define NETWORK_RECONNECT_INTERVAL_MS   5000
 #define MQTT_KEEPALIVE_SECONDS          60
 #define SENSOR_QUEUE_LENGTH             10

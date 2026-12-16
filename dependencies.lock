@@ -16,5 +16,5 @@ dependencies:
 direct_dependencies:
 - espressif/mqtt
 manifest_hash: b4000e90631934b0583872febef12aec3108c53dea3e2bab17274eb4011326b5
-target: esp32
+target: esp32s3
 version: 2.0.0

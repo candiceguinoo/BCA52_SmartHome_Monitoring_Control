@@ -10,7 +10,7 @@
 | Development Board | ESP32-S3 DevKitC-1 |
 | Framework | ESP-IDF |
 | Sensor | DHT11 Temperature and Humidity Sensor |
-| Sensor Data Pin | GPIO 4 |
+| Sensor Data Pin | GPIO 11 |
 | Test Duration | Approximately 6 minutes and 8 seconds |
 | Result | PARTIAL PASS |
 

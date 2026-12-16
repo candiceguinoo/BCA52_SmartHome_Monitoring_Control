@@ -10,7 +10,7 @@
 | Room ID | 1 |
 | Device ID | `esp32-kitchen-01` |
 | Test Date | December 12, 2026 |
-| Serial Port | COM7 |
+| Serial Port | COM14 |
 | Baud Rate | 115200 |
 
 ## 2. Hardware Configuration

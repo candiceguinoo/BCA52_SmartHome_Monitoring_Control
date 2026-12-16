@@ -275,7 +275,7 @@ $endRecord = min(
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <meta http-equiv="refresh" content="10">
+    <meta http-equiv="refresh" content="2">
 
     <title>SmartHome | Database Viewer</title>
 
@@ -987,10 +987,11 @@ $endRecord = min(
 
     <p class="footer">
         Database: smarthome · 25 records per page ·
-        Philippine Time (UTC+8) · Auto-refreshes every 10 seconds.
+        Philippine Time (UTC+8) · Auto-refreshes every 2 seconds.
     </p>
 
 </div>
 
 </body>
 </html>
+
