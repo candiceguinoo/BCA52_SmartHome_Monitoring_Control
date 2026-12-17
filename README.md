@@ -637,3 +637,54 @@ Build results are recorded in [`docs/build-verification/four-environment-build.m
 > **Flash-Size Note:** The Living Room application used approximately 97% of its 1 MiB application partition at the last recorded build.
 
 ---
+## Unit Testing
+
+Host-native unit tests are used to verify selected hardware-independent application logic without requiring physical ESP32 boards. The tests use the **Unity** framework through PlatformIO's native platform. 
+
+### Running the Unit Tests
+
+Run the tests using the following commands:
+
+```powershell
+pio test -e native
+pio test -e native_livingroom -f test_http_gateway_server
+```
+
+### Test Suites and Coverage
+
+The project includes eight test suites, with the Living Room HTTP gateway suite also tested under a separate environment.
+
+| Test Suite | Test Cases | Coverage |
+|---|---:|---|
+| `test_gateway_peer` | 7 | IPv4 and IPv4-mapped IPv6 peer validation |
+| `test_http_client_task` | 4 | HTTP client task initialization and failure handling |
+| `test_http_gateway_server` | 1 | HTTP gateway server initialization |
+| `test_mqtt_task` | 3 | MQTT task initialization and failure handling |
+| `test_sensor_manager` | 4 | Sensor manager initialization and validation |
+| `test_sensor_task` | 1 | Sensor task initialization |
+| `test_servo_task` | 1 | Servo task initialization |
+| `test_telemetry_codec` | 8 | Telemetry JSON encoding and decoding |
+| `test_http_gateway_server` (Living Room) | 2 | Living Room gateway task creation and initialization |
+| **Total** | **31** | **All tests passed** |
+
+### Test Results
+
+The following screenshots show the results of the unit tests:
+
+**1. Native Test Environment**
+- Command: `pio test -e native`
+
+<img width="973" height="275" alt="Native Test Results" src="https://github.com/user-attachments/assets/619c7cdd-4141-4d7d-b0cf-79c4a83429d1" />
+
+**2. Living Room Native Test Environment**
+- Command: `pio test -e native_livingroom -f test_http_gateway_server`
+
+<img width="917" height="111" alt="Living Room Native Test Results" src="https://github.com/user-attachments/assets/2664853d-595f-430a-a60e-5d946f13a76e" />
+
+**Recorded Result:** 31 test cases passed successfully, with 0 failures.
+
+The results were obtained using the PlatformIO Native test environment and the separate Living Room Native test environment.
+
+Detailed test reports are available in [`docs/unit-testing/`](docs/unit-testing/).
+
+---
