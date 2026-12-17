@@ -100,3 +100,15 @@ This project aims to demonstrate the following learning objectives:
 9. Implement remote actuator control using MQTT.
 10. Apply unit testing, static analysis, and functional verification.
 11. Understand the limitations of local network-based IoT deployments.
+
+---
+# System Architecture
+
+The system consists of four ESP32-based nodes, each assigned to a specific room.
+
+| Room | Room ID | Device ID | Board | Main Role |
+|---|---:|---|---|---|
+| Kitchen | 1 | `esp32-kitchen-01` | ESP32 DevKit V1 | HTTP client |
+| Bathroom | 2 | `esp32-bathroom-01` | ESP32 DevKit V1 | HTTP client |
+| Bedroom | 3 | `esp32s3-bedroom-01` | ESP32-S3 DevKitC-1 | HTTP client |
+| Living Room | 4 | `esp32s3-livingroom-01` | ESP32-S3 DevKitC-1 | HTTP-to-MQTT gateway and servo controller |
