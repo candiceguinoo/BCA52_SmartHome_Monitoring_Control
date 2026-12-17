@@ -604,3 +604,36 @@ The Grafana dashboard displays sensor information from the Kitchen, Bathroom, Be
 The current implementation runs locally on the project laptop and is not deployed to a public cloud server.
 
 ---
+## Building the Project
+
+Each room has its own PlatformIO environment:
+
+```powershell
+pio run -e kitchen
+pio run -e bathroom
+pio run -e bedroom
+pio run -e livingroom
+pio run                      # builds all four
+```
+
+### Upload and Monitor
+
+Upload and monitor the boards using their assigned COM ports. Replace `COMx` with the actual port of the connected board.
+
+```powershell
+pio run -e kitchen    -t upload --upload-port COMx
+pio run -e bathroom   -t upload --upload-port COMx
+pio run -e bedroom    -t upload --upload-port COMx
+pio run -e livingroom -t upload --upload-port COMx
+
+pio device monitor -b 115200 -p COMx
+```
+
+On boot, each node logs its room, device ID, target chip, and an ELF SHA-256 prefix, which identifies the firmware that is running.
+
+Build results are recorded in [`docs/build-verification/four-environment-build.md`](docs/build-verification/four-environment-build.md).
+
+> [!NOTE]
+> **Flash-Size Note:** The Living Room application used approximately 97% of its 1 MiB application partition at the last recorded build.
+
+---
