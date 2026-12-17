@@ -720,3 +720,36 @@ The recorded Cppcheck results are summarized below:
 Detailed reports and supporting documentation are available in [`docs/static-analysis/`](docs/static-analysis/).
 
 ---
+## Functional Verification
+
+Testing was performed using physical ESP32 and ESP32-S3 boards. Supporting evidence and test reports are stored in [`docs/`](docs/).
+
+### Functional Test Results
+
+| Area | Evidence | Result |
+|---|---|---|
+| Build | Four PlatformIO environments | **Pass** – All four environments compiled successfully. |
+| Sensors | Per-room DHT11, PIR, and LDR tests (12 documents) | All sensors responded during testing. DHT11 had occasional timeouts. |
+| Servo | `livingroom-servo-test.md`, `livingroom-servo-restart-recovery-test.md` | `UNLOCK` moves the servo to 90°, `LOCK` moves it to 0°, and it automatically locks again after 10 seconds. |
+| Four-room Telemetry | `four-room-mqtt-integration-test.md`, `four-room-continuous-mqtt-monitoring-test.md` | All four rooms sent data with the correct room and device IDs. |
+| Recovery | Living Room restart and Telegraf stop/restart tests | Services recovered without uploading the firmware again. |
+| End-to-End | MQTT, InfluxDB, Grafana, and PHP Viewer tests | Data was visible across the monitoring system. |
+
+### Monitoring Endpoints
+
+The following services run on the host laptop:
+
+| Service | Address |
+|---|---|
+| Grafana | `http://localhost:3000/d/bca52-live?from=now-5m&to=now&refresh=5s` |
+| PHP Database Viewer | `http://127.0.0.1:8080/` |
+| InfluxDB | `http://127.0.0.1:8181` |
+
+**InfluxDB Database:** `smarthome`
+
+**InfluxDB Table:** `smart_home_telemetry`
+
+> [!NOTE]
+> Results that could not be confirmed during testing are discussed under [Limitations](#limitations).
+
+---
