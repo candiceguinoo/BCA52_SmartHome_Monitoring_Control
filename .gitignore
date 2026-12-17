@@ -12,3 +12,14 @@ managed_components/
 
 # Local Wi-Fi and service credentials
 src/config/secrets.h
+src/config/gateway_local.h
+src_backup_before_freertos/config/secrets.h
+
+# Private environment configuration
+.env
+.env.*
+!.env.example
+!.env.template
+
+# Private publication recovery and isolated history-cleanup workspace
+.publication-private/

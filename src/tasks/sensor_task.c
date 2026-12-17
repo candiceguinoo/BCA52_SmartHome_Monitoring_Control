@@ -6,8 +6,12 @@
 #include "freertos/task.h"
 
 #include "esp_log.h"
+#include "esp_timer.h"
+#include "esp_random.h"
+#include "esp_system.h"
 
 #include "config/app_config.h"
+#include "config/readiness.h"
 
 static const char *TAG = "SENSOR_TASK";
 
@@ -25,111 +29,104 @@ void sensor_task(void *pvParameters)
     (void)pvParameters;
 
     sensor_reading_t reading;
+    sensor_manager_init_reading(&reading);
+    reading.boot_id = esp_random();
+    unsigned edges = 0, lost = 0, high = 0, bad_crc = 0, timeouts = 0;
+    TickType_t report = xTaskGetTickCount();
+
+    TickType_t last_sensor_sample_tick = xTaskGetTickCount();
+    bool initial_sensor_sample = true;
 
     ESP_LOGI(TAG, "Sensor acquisition task started");
 
     while (1) {
+        TickType_t current_tick = xTaskGetTickCount();
+        bool sample_sensors = initial_sensor_sample ||
+            (current_tick - last_sensor_sample_tick) >=
+                pdMS_TO_TICKS(SENSOR_SAMPLE_INTERVAL_MS);
+        bool pir_state_changed = false;
 
-        /* Initialize a fresh sensor reading. */
-        sensor_manager_init_reading(&reading);
+        if (sample_sensors) {
+            initial_sensor_sample = false;
 
-        /* Read actual DHT11 data. */
-        esp_err_t dht_result = sensor_manager_read_dht11(
-            &reading,
-            DHT11_GPIO
-        );
+            /* Read slower sensors at their configured interval. */
+            esp_err_t dht_result = sensor_manager_read_dht11(
+                &reading,
+                DHT11_GPIO
+            );
 
-        if (dht_result != ESP_OK) {
-            ESP_LOGW(TAG, "DHT11 reading failed: %s",
-                     esp_err_to_name(dht_result));
+            if (dht_result != ESP_OK) {
+                bad_crc += dht_result == ESP_ERR_INVALID_CRC;
+                timeouts += dht_result == ESP_ERR_TIMEOUT;
+                ESP_LOGW(TAG, "DHT11 reading failed: %s",
+                         esp_err_to_name(dht_result));
+            }
+
+            if (ldr_initialized) {
+                esp_err_t ldr_result =
+                    sensor_manager_read_ldr(&reading);
+
+                if (ldr_result != ESP_OK) {
+                    ESP_LOGW(TAG, "LDR reading failed: %s",
+                             esp_err_to_name(ldr_result));
+                }
+            }
+
+            last_sensor_sample_tick = xTaskGetTickCount();
         }
 
-        /* Read PIR motion sensor. */
         if (pir_initialized) {
+            bool previous_pir_valid = reading.pir_valid;
+            bool previous_motion = reading.motion_detected;
+
             esp_err_t pir_result = sensor_manager_read_pir(
                 &reading,
                 PIR_GPIO
             );
 
-            if (pir_result != ESP_OK) {
+            if (pir_result != ESP_OK &&
+                (previous_pir_valid || sample_sensors)) {
                 ESP_LOGW(TAG, "PIR reading failed: %s",
                          esp_err_to_name(pir_result));
             }
+
+            pir_state_changed =
+                (reading.pir_valid != previous_pir_valid) ||
+                (reading.pir_valid &&
+                 previous_pir_valid &&
+                 reading.motion_detected != previous_motion);
         }
 
-        /* Read LDR light sensor. */
-        if (ldr_initialized) {
-            esp_err_t ldr_result =
-                sensor_manager_read_ldr(&reading);
+        if (sample_sensors || pir_state_changed) {
+            reading.timestamp_us = esp_timer_get_time();
 
-            if (ldr_result != ESP_OK) {
-                ESP_LOGW(TAG, "LDR reading failed: %s",
-                         esp_err_to_name(ldr_result));
+            reading.pir_edge = pir_state_changed;
+            edges += pir_state_changed;
+            ++reading.sequence;
+            ESP_LOGI(TAG, "GEN %lu %lu %d %d %d %u %d",
+                     (unsigned long)reading.boot_id, (unsigned long)reading.sequence,
+                     reading.motion_detected, reading.pir_valid, pir_state_changed,
+                     (unsigned)reading.light_raw, reading.dht11_valid);
+
+            telemetry_queue_item_t queue_item = {
+                .reading = reading,
+                .queued_at = xTaskGetTickCount()
+            };
+
+            if (xQueueSend(sensor_queue, &queue_item, 0) != pdPASS) {
+                ESP_LOGW(TAG, "Queue full lost=%u edge=%d", ++lost, pir_state_changed);
+            }
+            unsigned used = uxQueueMessagesWaiting(sensor_queue);
+            if (used > high) high = used;
+            if (current_tick - report >= pdMS_TO_TICKS(30000)) {
+                report = current_tick;
+                ESP_LOGI(TAG, "HEALTH %lu %u %u %u %u %u %u %u",
+                         (unsigned long)reading.sequence, edges, lost, high, bad_crc, timeouts,
+                         (unsigned)esp_get_free_heap_size(), (unsigned)uxTaskGetStackHighWaterMark(NULL));
             }
         }
 
-        /* Display sensor readings. */
-        ESP_LOGI(TAG, "========== SENSOR READINGS ==========");
-        ESP_LOGI(TAG, "Room ID: %d", reading.room_id);
-        ESP_LOGI(TAG, "Device ID: %s", reading.device_id);
-
-        if (reading.dht11_valid) {
-            ESP_LOGI(TAG, "Temperature: %.1f C",
-                     reading.temperature_c);
-            ESP_LOGI(TAG, "Humidity: %.1f%%",
-                     reading.humidity_percent);
-        } else {
-            ESP_LOGW(TAG, "DHT11 data invalid");
-        }
-
-        if (reading.pir_valid) {
-            ESP_LOGI(TAG, "Motion: %s",
-                     reading.motion_detected ? "DETECTED" : "NONE");
-        } else {
-            ESP_LOGW(TAG, "PIR data invalid");
-        }
-
-        if (reading.ldr_valid) {
-            ESP_LOGI(TAG, "Light Raw: %u",
-                     (unsigned int)reading.light_raw);
-            ESP_LOGI(TAG, "Light Level: %.2f%%",
-                     reading.light_percent);
-        } else {
-            ESP_LOGW(TAG, "LDR data invalid");
-        }
-
-        ESP_LOGI(TAG, "=====================================");
-
-        /*
-         * Send the reading to the queue.
-         * If full, discard the oldest reading to retain fresh data.
-         */
-        if (xQueueSend(sensor_queue, &reading, 0) != pdPASS) {
-
-            sensor_reading_t discarded_reading;
-
-            if (xQueueReceive(
-                    sensor_queue,
-                    &discarded_reading,
-                    0
-                ) == pdPASS) {
-
-                ESP_LOGW(TAG,
-                         "Queue full; discarded oldest sensor reading");
-
-                if (xQueueSend(
-                        sensor_queue,
-                        &reading,
-                        0
-                    ) != pdPASS) {
-
-                    ESP_LOGE(TAG,
-                             "Unable to enqueue latest sensor reading");
-                }
-            }
-        }
-
-        vTaskDelay(pdMS_TO_TICKS(SENSOR_SAMPLE_INTERVAL_MS));
+        vTaskDelay(pdMS_TO_TICKS(PIR_POLL_INTERVAL_MS));
     }
 }
 
@@ -147,7 +144,7 @@ esp_err_t sensor_task_init(void)
     /* Create the sensor data queue. */
     sensor_queue = xQueueCreate(
         SENSOR_QUEUE_LENGTH,
-        sizeof(sensor_reading_t)
+        sizeof(telemetry_queue_item_t)
     );
 
     if (sensor_queue == NULL) {
@@ -176,6 +173,8 @@ esp_err_t sensor_task_init(void)
         ESP_LOGE(TAG, "LDR initialization failed: %s",
                  esp_err_to_name(ldr_result));
     }
+
+    readiness_set(FAULT_SENSOR, !pir_initialized || !ldr_initialized);
 
     /* Start the sensor acquisition task. */
     BaseType_t task_result = xTaskCreate(

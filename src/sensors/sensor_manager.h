@@ -16,6 +16,9 @@ typedef struct {
 
     /* Timestamp in microseconds since device startup. */
     int64_t timestamp_us;
+    uint32_t boot_id;
+    uint32_t sequence;
+    bool pir_edge;
 
     /* DHT11 temperature and humidity readings. */
     float temperature_c;

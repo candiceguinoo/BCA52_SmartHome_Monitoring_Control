@@ -149,6 +149,12 @@ function isTrueValue($value) {
     );
 }
 
+function sensorValue($row, $field, $valid, $suffix = '') {
+    if (isTrueValue($row['stale'] ?? false)) return 'Stale Data';
+    if (!isTrueValue($row[$valid] ?? false) || !isset($row[$field])) return 'Sensor Error';
+    return h($row[$field]) . $suffix;
+}
+
 /* Sensor validity badges */
 function statusBadge(
     $value,
@@ -174,17 +180,29 @@ if (!$token) {
 
     try {
 
-        // Latest record for each room.
-        foreach ($roomNames as $roomId => $roomName) {
-
-            $latest = influxQuery(
-                $token,
-                "SELECT * FROM smart_home_telemetry
-                 WHERE room_id = " . (int)$roomId . "
-                 ORDER BY time DESC LIMIT 1"
-            );
-
-            $latestRooms[$roomId] = $latest[0] ?? null;
+        $currentSql = <<<'SQL'
+WITH rooms AS (
+ SELECT '1' AS rid, 'Kitchen' AS room, 'esp32-kitchen-01' AS dev
+ UNION ALL SELECT '2','Bathroom','esp32-bathroom-01'
+ UNION ALL SELECT '3','Bedroom','esp32s3-bedroom-01'
+ UNION ALL SELECT '4','Living Room','esp32s3-livingroom-01'
+), sessions AS (
+ SELECT t.*, r.room, MIN(time) OVER (PARTITION BY t.room_id,t.boot_id) AS first_seen
+ FROM smart_home_telemetry t JOIN rooms r ON t.room_id=r.rid AND t.device_id=r.dev
+), ranked AS (
+ SELECT *, ROW_NUMBER() OVER (
+   PARTITION BY room_id ORDER BY first_seen DESC, sample_seq DESC NULLS LAST,
+   CASE WHEN sample_seq IS NOT NULL THEN time END ASC, time DESC
+ ) AS pos FROM sessions
+), current_rooms AS (
+ SELECT r.rid,r.room AS label,t.*,time < now() - INTERVAL '10' SECOND AS stale
+ FROM rooms r LEFT JOIN ranked t ON t.room_id=r.rid AND t.pos=1
+)
+SELECT *, CASE WHEN time IS NULL THEN 'No Data' WHEN stale THEN 'Stale Data' WHEN pir_valid IS NOT TRUE OR motion_detected IS NULL THEN 'Sensor Error' WHEN motion_detected THEN 'Motion Detected' ELSE 'No Motion' END AS motion_label
+FROM current_rooms ORDER BY rid
+SQL;
+        foreach (influxQuery($token, $currentSql) as $item) {
+            $latestRooms[$item['rid']] = $item['time'] === null ? null : $item;
         }
 
         // Total database records.
@@ -215,7 +233,7 @@ if (!$token) {
         }
 
         // Count matching records.
-        $countResult = influxQuery(
+        $countResult = $where === '' ? $databaseCount : influxQuery(
             $token,
             "SELECT COUNT(*) AS total
              FROM smart_home_telemetry" . $where
@@ -383,6 +401,10 @@ $endRecord = min(
 
         .motion.inactive {
             color: #a0aec0;
+        }
+
+        .motion.unavailable {
+            color: #e7b66b;
         }
 
         .room-time {
@@ -671,7 +693,7 @@ $endRecord = min(
                                 <div class="sensor-label">Temperature</div>
 
                                 <div class="sensor-value">
-                                    <?= h($room['temperature_c'] ?? null) ?>°C
+                                    <?= sensorValue($room, 'temperature_c', 'dht11_valid', '°C') ?>
                                 </div>
                             </div>
 
@@ -679,7 +701,7 @@ $endRecord = min(
                                 <div class="sensor-label">Humidity</div>
 
                                 <div class="sensor-value">
-                                    <?= h($room['humidity_percent'] ?? null) ?>%
+                                    <?= sensorValue($room, 'humidity_percent', 'dht11_valid', '%') ?>
                                 </div>
                             </div>
 
@@ -687,35 +709,31 @@ $endRecord = min(
                                 <div class="sensor-label">Light Level</div>
 
                                 <div class="sensor-value">
-                                    <?= h($room['light_percent'] ?? null) ?>%
+                                    <?= sensorValue($room, 'light_percent', 'ldr_valid', '%') ?>
                                 </div>
                             </div>
 
                             <div>
                                 <div class="sensor-label">Motion</div>
 
-                                <?php $motion = $room['motion_detected'] ?? null; ?>
-
-                                <div class="motion <?= isTrueValue($motion) ? 'active' : 'inactive' ?>">
-
-                                    <?= $motion === null
-                                        ? 'Unknown'
-                                        : (isTrueValue($motion) ? 'Detected' : 'No Motion') ?>
-
+                                <?php $label = $room['motion_label']; ?>
+                                <div class="motion <?= $label === 'Motion Detected' ? 'active' :
+                                    ($label === 'No Motion' ? 'inactive' : 'unavailable') ?>">
+                                    <?= h($label) ?>
                                 </div>
                             </div>
 
                         </div>
 
                         <div class="room-time">
-                            Latest record:
+                            Last received:
                             <?= h(formatPhilippineTime($room['time'] ?? null)) ?>
                         </div>
 
                     <?php else: ?>
 
                         <div class="no-data">
-                            No sensor records available.
+                            No Data
                         </div>
 
                     <?php endif; ?>
@@ -896,18 +914,21 @@ $endRecord = min(
                                 </td>
 
                                 <td>
-                                    <?= h($row['temperature_c'] ?? null) ?>
+                                    <?= sensorValue($row, 'temperature_c', 'dht11_valid', '') ?>
                                 </td>
 
                                 <td>
-                                    <?= h($row['humidity_percent'] ?? null) ?>
+                                    <?= sensorValue($row, 'humidity_percent', 'dht11_valid', '') ?>
                                 </td>
 
                                 <td>
 
-                                    <?php $motion = $row['motion_detected'] ?? null; ?>
+                                    <?php
+                                        $motion = $row['motion_detected'] ?? null;
+                                        $pirValid = $row['pir_valid'] ?? null;
+                                    ?>
 
-                                    <?php if ($motion === null): ?>
+                                    <?php if ($pirValid === null || !isTrueValue($pirValid) || $motion === null): ?>
 
                                         <span class="badge unknown">
                                             UNKNOWN
@@ -930,7 +951,7 @@ $endRecord = min(
                                 </td>
 
                                 <td>
-                                    <?= h($row['light_percent'] ?? null) ?>
+                                    <?= sensorValue($row, 'light_percent', 'ldr_valid', '') ?>
                                 </td>
 
                                 <td>

@@ -9,10 +9,25 @@
  * ========================================================= */
 
 #define SENSOR_SAMPLE_INTERVAL_MS       2000
-#define MQTT_PUBLISH_INTERVAL_MS         2000
+#define PIR_POLL_INTERVAL_MS             100
 #define NETWORK_RECONNECT_INTERVAL_MS   5000
 #define MQTT_KEEPALIVE_SECONDS          60
-#define SENSOR_QUEUE_LENGTH             10
+#define SENSOR_QUEUE_LENGTH             32
+
+#define HTTP_CLIENT_BACKLOG_LENGTH       32
+#define HTTP_GATEWAY_REQUEST_TIMEOUT_MS  3000
+#define HTTP_GATEWAY_RETRY_INITIAL_MS    500
+#define HTTP_GATEWAY_RETRY_MAX_MS        5000
+#define HTTP_CLIENT_MAX_AGE_MS           30000
+#define MQTT_PUBLISH_RETRY_INITIAL_MS    250
+#define MQTT_PUBLISH_RETRY_MAX_MS        2000
+#define HTTP_GATEWAY_MAX_BODY_BYTES      512
+#define MQTT_QUEUE_MAX_AGE_MS            30000
+#define HTTP_GATEWAY_SERVER_TASK_STACK   4096
+#define HTTP_GATEWAY_SERVER_TASK_PRIORITY 3
+#define HTTP_CLIENT_TASK_STACK           6144
+#define HTTP_CLIENT_TASK_PRIORITY        3
+#define HTTP_GATEWAY_SERVER_MAX_SOCKETS  4
 
 /* =========================================================
  * FREERTOS TASK CONFIGURATION

@@ -32,53 +32,62 @@ static void mqtt_publishing_task(void *pvParameters)
         return;
     }
 
-    sensor_reading_t latest_reading;
-    bool reading_available = false;
-
-    TickType_t last_publish_tick = xTaskGetTickCount();
+    telemetry_queue_item_t pending_item;
+    bool pending_available = false;
+    uint32_t retry_delay_ms = MQTT_PUBLISH_RETRY_INITIAL_MS;
 
     ESP_LOGI(TAG, "MQTT publishing task started");
 
     while (1) {
+        if (!pending_available) {
+            pending_available =
+                xQueueReceive(
+                    sensor_queue,
+                    &pending_item,
+                    pdMS_TO_TICKS(100)
+                ) == pdPASS;
+        }
 
-        sensor_reading_t received_reading;
-
-        /* Receive sensor data without blocking indefinitely. */
-        if (xQueueReceive(
-                sensor_queue,
-                &received_reading,
-                pdMS_TO_TICKS(100)
-            ) == pdPASS) {
-
-            latest_reading = received_reading;
-            reading_available = true;
+        if (!pending_available) {
+            continue;
         }
 
         TickType_t current_tick = xTaskGetTickCount();
+        TickType_t item_age = current_tick - pending_item.queued_at;
 
-        /* Publish at the configured interval. */
-        if ((current_tick - last_publish_tick) >=
-            pdMS_TO_TICKS(MQTT_PUBLISH_INTERVAL_MS)) {
+        if (item_age > pdMS_TO_TICKS(MQTT_QUEUE_MAX_AGE_MS)) {
+            ESP_LOGW(
+                TAG,
+                "Dropped stale seq=%lu room=%d", (unsigned long)pending_item.reading.sequence,
+                (int)pending_item.reading.room_id
+            );
+            pending_available = false;
+            retry_delay_ms = MQTT_PUBLISH_RETRY_INITIAL_MS;
+            continue;
+        }
 
-            last_publish_tick = current_tick;
+        if (!mqtt_manager_is_connected()) {
+            vTaskDelay(pdMS_TO_TICKS(100));
+            continue;
+        }
 
-            if (!reading_available) {
-                ESP_LOGW(TAG, "No sensor reading available");
-                continue;
-            }
+        ESP_LOGI(TAG, "MQWAIT %u %u", (unsigned)(item_age * portTICK_PERIOD_MS),
+                 (unsigned)uxTaskGetStackHighWaterMark(NULL));
+        esp_err_t result =
+            mqtt_manager_publish(&pending_item.reading);
 
-            if (!mqtt_manager_is_connected()) {
-                ESP_LOGW(TAG, "MQTT disconnected; publishing skipped");
-                continue;
-            }
+        if (result == ESP_OK) {
+            pending_available = false;
+            retry_delay_ms = MQTT_PUBLISH_RETRY_INITIAL_MS;
+        } else {
+            ESP_LOGE(TAG, "MQTT publish failed; retaining queued reading: %s",
+                     esp_err_to_name(result));
+            vTaskDelay(pdMS_TO_TICKS(retry_delay_ms));
 
-            ESP_LOGI(TAG, "Publishing latest sensor reading");
-
-            esp_err_t result = mqtt_manager_publish(&latest_reading);
-
-            if (result != ESP_OK) {
-                ESP_LOGE(TAG, "MQTT publishing failed: %s",
-                         esp_err_to_name(result));
+            if (retry_delay_ms < MQTT_PUBLISH_RETRY_MAX_MS / 2) {
+                retry_delay_ms *= 2;
+            } else {
+                retry_delay_ms = MQTT_PUBLISH_RETRY_MAX_MS;
             }
         }
     }

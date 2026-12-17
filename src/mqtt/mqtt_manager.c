@@ -1,18 +1,25 @@
+#include "esp_timer.h"
+
+#include "mqtt_manager.h"
+#include "config/room_config.h"
+#include "esp_log.h"
+
+#if ROOM_ID == 4
 
 #include <stdio.h>
 #include <stdbool.h>
+#include <stdatomic.h>
 #include <stdint.h>
 #include <string.h>
 
 #include "freertos/FreeRTOS.h"
 
-#include "esp_log.h"
 #include "mqtt_client.h"
 
 #include "config/app_config.h"
-#include "config/room_config.h"
+#include "config/readiness.h"
 #include "config/secrets.h"
-#include "mqtt_manager.h"
+#include "http/telemetry_codec.h"
 
 #if ROOM_ID == 4
 #include "tasks/servo_task.h"
@@ -24,13 +31,12 @@ static const char *TAG = "MQTT_MANAGER";
     "mqtts://n5f70f1f.ala.asia-southeast1.emqxsl.com:8883"
 
 #define MQTT_TOPIC_BUFFER_SIZE       128
-#define MQTT_PAYLOAD_BUFFER_SIZE     384
 
 extern const uint8_t _binary_emqxsl_ca_crt_start[];
 extern const uint8_t _binary_emqxsl_ca_crt_end[];
 
 static esp_mqtt_client_handle_t mqtt_client = NULL;
-static volatile bool mqtt_connected = false;
+static atomic_bool mqtt_connected = false;
 
 #if ROOM_ID == 4
 
@@ -97,6 +103,7 @@ static void mqtt_event_handler(
 
         case MQTT_EVENT_CONNECTED:
             mqtt_connected = true;
+            readiness_set(READY_MQTT, true);
 
             ESP_LOGI(TAG, "Connected securely to EMQX broker");
 
@@ -109,19 +116,29 @@ static void mqtt_event_handler(
                 );
 
                 if (message_id < 0) {
+                    readiness_set(FAULT_SUB, true);
                     ESP_LOGE(TAG,
                              "Failed to subscribe to servo commands");
                 } else {
                     ESP_LOGI(TAG,
-                             "Subscribed to servo topic: %s",
+                             "Requested subscription to servo topic: %s",
                              servo_command_topic);
                 }
             }
 #endif
             break;
 
+        case MQTT_EVENT_SUBSCRIBED: {
+            bool granted = event->data && event->data_len == 1 && (uint8_t)event->data[0] <= 2;
+            readiness_set(FAULT_SUB, !granted);
+            readiness_set(READY_SUB, granted);
+            ESP_LOGI(TAG, "Servo subscription: %s", granted ? "confirmed" : "unconfirmed");
+            break;
+        }
+
         case MQTT_EVENT_DISCONNECTED:
             mqtt_connected = false;
+            readiness_set(READY_MQTT | READY_SUB, false);
 
             ESP_LOGW(TAG, "Disconnected from EMQX broker");
             break;
@@ -130,6 +147,8 @@ static void mqtt_event_handler(
 
 #if ROOM_ID == 4
             if (event != NULL &&
+                !event->retain && event->current_data_offset == 0 &&
+                event->total_data_len == event->data_len &&
                 event->topic != NULL &&
                 event->data != NULL &&
                 event->topic_len > 0 &&
@@ -151,11 +170,12 @@ static void mqtt_event_handler(
             break;
 
         case MQTT_EVENT_ERROR:
-            ESP_LOGE(TAG, "MQTT connection error");
+            ESP_LOGE(TAG, "MQTT error type=%d", event->error_handle ?
+                     (int)event->error_handle->error_type : -1);
             break;
 
         case MQTT_EVENT_PUBLISHED:
-            ESP_LOGI(TAG, "MQTT message published successfully");
+            ESP_LOGI(TAG, "ACK %d %lld", event->msg_id, esp_timer_get_time());
             break;
 
         default:
@@ -225,6 +245,7 @@ esp_err_t mqtt_manager_init(void)
             }
         },
 
+        .outbox.limit = 16384,
         .session = {
             .keepalive = MQTT_KEEPALIVE_SECONDS
         }
@@ -293,29 +314,14 @@ esp_err_t mqtt_manager_publish(const sensor_reading_t *reading)
         return ESP_ERR_INVALID_STATE;
     }
 
-    char topic[MQTT_TOPIC_BUFFER_SIZE];
-    char payload[MQTT_PAYLOAD_BUFFER_SIZE];
+    if (!telemetry_identity_is_valid(reading)) {
+        ESP_LOGE(TAG, "Cannot publish: room/device identity is invalid");
+        return ESP_ERR_INVALID_ARG;
+    }
 
-    ESP_LOGI(TAG, "========== MQTT DATA CHECK ==========");
-    ESP_LOGI(TAG, "Room ID: %d", reading->room_id);
-    ESP_LOGI(TAG, "Device ID: %s", reading->device_id);
-    ESP_LOGI(TAG, "Timestamp: %lld",
-             (long long)reading->timestamp_us);
-    ESP_LOGI(TAG, "Temperature: %.1f C", reading->temperature_c);
-    ESP_LOGI(TAG, "Humidity: %.1f%%", reading->humidity_percent);
-    ESP_LOGI(TAG, "DHT11 Valid: %s",
-             reading->dht11_valid ? "true" : "false");
-    ESP_LOGI(TAG, "Motion: %s",
-             reading->motion_detected ? "DETECTED" : "NONE");
-    ESP_LOGI(TAG, "PIR Valid: %s",
-             reading->pir_valid ? "true" : "false");
-    ESP_LOGI(TAG, "Light Raw: %u",
-             (unsigned int)reading->light_raw);
-    ESP_LOGI(TAG, "Light Percent: %.2f%%",
-             reading->light_percent);
-    ESP_LOGI(TAG, "LDR Valid: %s",
-             reading->ldr_valid ? "true" : "false");
-    ESP_LOGI(TAG, "=====================================");
+    char topic[MQTT_TOPIC_BUFFER_SIZE];
+    char payload[TELEMETRY_JSON_BUFFER_SIZE];
+    size_t payload_length = 0;
 
     int topic_length = snprintf(
         topic,
@@ -332,52 +338,25 @@ esp_err_t mqtt_manager_publish(const sensor_reading_t *reading)
         return ESP_ERR_INVALID_SIZE;
     }
 
-    int payload_length = snprintf(
+    esp_err_t encode_result = telemetry_json_encode(
+        reading,
         payload,
         sizeof(payload),
-        "{"
-            "\"room_id\":%d,"
-            "\"device_id\":\"%s\","
-            "\"timestamp_us\":%lld,"
-            "\"temperature_c\":%.1f,"
-            "\"humidity_percent\":%.1f,"
-            "\"dht11_valid\":%s,"
-            "\"motion_detected\":%s,"
-            "\"pir_valid\":%s,"
-            "\"light_raw\":%u,"
-            "\"light_percent\":%.2f,"
-            "\"ldr_valid\":%s"
-        "}",
-
-        reading->room_id,
-        reading->device_id,
-        (long long)reading->timestamp_us,
-        reading->temperature_c,
-        reading->humidity_percent,
-        reading->dht11_valid ? "true" : "false",
-        reading->motion_detected ? "true" : "false",
-        reading->pir_valid ? "true" : "false",
-        (unsigned int)reading->light_raw,
-        reading->light_percent,
-        reading->ldr_valid ? "true" : "false"
+        &payload_length
     );
 
-    if (payload_length < 0 ||
-        payload_length >= sizeof(payload)) {
-
-        ESP_LOGE(TAG, "MQTT payload buffer is too small");
-        return ESP_ERR_INVALID_SIZE;
+    if (encode_result != ESP_OK) {
+        ESP_LOGE(TAG, "Failed to serialize telemetry: %s",
+                 esp_err_to_name(encode_result));
+        return encode_result;
     }
 
-    ESP_LOGI(TAG, "========== MQTT JSON PAYLOAD ==========");
-    ESP_LOGI(TAG, "%s", payload);
-    ESP_LOGI(TAG, "========================================");
-
+    int64_t start = esp_timer_get_time();
     int message_id = esp_mqtt_client_publish(
         mqtt_client,
         topic,
         payload,
-        payload_length,
+        (int)payload_length,
         1,
         0
     );
@@ -387,11 +366,34 @@ esp_err_t mqtt_manager_publish(const sensor_reading_t *reading)
         return ESP_FAIL;
     }
 
-    ESP_LOGI(TAG,
-             "Published sensor data. Message ID: %d",
-             message_id);
-
-    ESP_LOGI(TAG, "Topic: %s", topic);
+    ESP_LOGI(TAG, "PUB %d %lu %lu %d %lld %u %d", reading->room_id,
+             (unsigned long)reading->boot_id, (unsigned long)reading->sequence,
+             message_id, start, (unsigned)(esp_timer_get_time() - start),
+             esp_mqtt_client_get_outbox_size(mqtt_client));
 
     return ESP_OK;
 }
+
+#else
+
+static const char *TAG = "MQTT_MANAGER";
+
+esp_err_t mqtt_manager_init(void)
+{
+    ESP_LOGE(TAG, "MQTT is disabled for this room");
+    return ESP_ERR_NOT_SUPPORTED;
+}
+
+bool mqtt_manager_is_connected(void)
+{
+    return false;
+}
+
+esp_err_t mqtt_manager_publish(const sensor_reading_t *reading)
+{
+    return reading == NULL
+        ? ESP_ERR_INVALID_ARG
+        : ESP_ERR_NOT_SUPPORTED;
+}
+
+#endif

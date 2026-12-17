@@ -7,6 +7,7 @@
 
 #include "esp_err.h"
 #include "sensors/sensor_manager.h"
+#include "tasks/telemetry_queue.h"
 
 /**
  * @brief Initialize the sensor task and its FreeRTOS queue.

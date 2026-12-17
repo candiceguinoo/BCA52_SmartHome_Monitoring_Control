@@ -35,15 +35,13 @@ static void servo_control_task(void *pvParameters)
                 pdMS_TO_TICKS(SERVO_AUTO_LOCK_MS);
 
             if (elapsed >= unlock_duration) {
-                ESP_LOGI(TAG, "Automatic door relock triggered");
-
                 if (servo_set_angle(0) == ESP_OK) {
-                    ESP_LOGI(TAG, "Door automatically locked");
+                    is_unlocked = false;
+                    ESP_LOGI(TAG, "Automatic relock PWM applied");
                 } else {
-                    ESP_LOGE(TAG, "Automatic door relock failed");
+                    ESP_LOGE(TAG, "Automatic relock failed, retrying");
+                    vTaskDelay(pdMS_TO_TICKS(500));
                 }
-
-                is_unlocked = false;
                 continue;
             }
 
@@ -89,16 +87,6 @@ static void servo_control_task(void *pvParameters)
                     ESP_LOGW(TAG, "Invalid servo command");
                     break;
             }
-        } else if (is_unlocked) {
-            ESP_LOGI(TAG, "Automatic door relock timeout");
-
-            if (servo_set_angle(0) == ESP_OK) {
-                ESP_LOGI(TAG, "Door automatically locked");
-            } else {
-                ESP_LOGE(TAG, "Automatic door relock failed");
-            }
-
-            is_unlocked = false;
         }
     }
 }
