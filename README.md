@@ -261,3 +261,17 @@ The project uses four ESP32-based development boards assigned to different rooms
 >
 > The original project specification identifies DHT22 sensors. However, the actual implementation uses three-pin DHT11 modules across all four ESP32 nodes. This substitution is documented in the project's hardware substitution report.
 
+### **Pin Configuration**
+
+The following table shows the GPIO assignments used by the four nodes.
+
+| Component | Kitchen | Bathroom | Bedroom | Living Room |
+|---|---:|---:|---:|---:|
+| DHT11 Data | GPIO 4 | GPIO 4 | GPIO 4 | GPIO 4 |
+| PIR Output | GPIO 18 | GPIO 18 | GPIO 18 | GPIO 18 |
+| LDR Analog Output | GPIO 34 | GPIO 34 | GPIO 1 | GPIO 1 |
+| Servo Signal | — | — | — | GPIO 5 |
+
+> [!NOTE]
+> The ESP32 DevKit V1 nodes use GPIO 34 for the LDR, while the ESP32-S3 nodes use GPIO 1. The SG90 servo is connected only to the Living Room node.
+
