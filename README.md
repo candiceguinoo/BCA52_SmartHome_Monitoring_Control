@@ -275,3 +275,50 @@ The following table shows the GPIO assignments used by the four nodes.
 > [!NOTE]
 > The ESP32 DevKit V1 nodes use GPIO 34 for the LDR, while the ESP32-S3 nodes use GPIO 1. The SG90 servo is connected only to the Living Room node.
 
+---
+
+## Task Communication and Synchronization
+
+The project uses FreeRTOS queues to exchange information between independent tasks.
+
+### **Inter-Task Communication**
+
+- Sensor tasks collect readings from the connected sensors.
+- Sensor data is passed between tasks using queues.
+- Communication tasks process and transmit the collected telemetry.
+- The Living Room gateway validates incoming HTTP telemetry before forwarding it through MQTT.
+- Servo commands are passed to the dedicated servo control task through a queue.
+
+Using queues helps separate sensor acquisition from communication and actuator operations.
+
+> [!NOTE]
+> Queue-based communication helps prevent tasks from directly depending on one another's execution timing. It also allows the firmware to manage incoming data in a controlled manner.
+
+---
+
+## System State Machine
+
+The system uses state-based handling for sensor readiness and door-lock control.
+
+### **Door Lock State**
+
+The SG90 servo simulates a door lock with two main positions:
+
+| Command | Servo Position | State |
+|---|---:|---|
+| `LOCK` | 0° | Locked |
+| `UNLOCK` | 90° | Unlocked |
+| Automatic Relock | 0° | Locked |
+
+After receiving an `UNLOCK` command, the servo automatically returns to the locked position after 10 seconds.
+
+### **Door Lock State Diagram**
+
+```mermaid
+stateDiagram-v2
+    [*] --> Locked
+
+    Locked --> Unlocked: UNLOCK command
+    Unlocked --> Locked: LOCK command
+    Unlocked --> Locked: 10-second timeout
+```
