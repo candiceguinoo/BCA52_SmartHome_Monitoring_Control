@@ -785,3 +785,38 @@ The following services run on the host laptop:
 11. **Wokwi Simulation:** No Wokwi simulation configuration is currently included in the repository.
 
 ---
+## Future Improvements
+
+- Deploy InfluxDB and Grafana to a cloud-hosted environment.
+- Implement HTTPS between the ESP32 client nodes and the Living Room gateway.
+- Add persistent storage for queued telemetry.
+- Implement a backup gateway.
+- Improve DHT11 communication reliability and error handling.
+- Add notifications for unusual sensor readings.
+- Improve dashboard accessibility and remote authentication.
+- Create and test a Wokwi simulation.
+- Add more sensors and smart home actuators.
+- Perform longer testing under different network conditions.
+
+---
+
+## References and Acknowledgments
+
+### References
+
+- [Espressif Systems – ESP-IDF Documentation](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/)
+- [FreeRTOS Documentation](https://www.freertos.org/)
+- [PlatformIO Documentation](https://docs.platformio.org/)
+- [Unity Test Framework](https://github.com/ThrowTheSwitch/Unity)
+- [EMQX Documentation](https://docs.emqx.com/)
+- [InfluxDB Documentation](https://docs.influxdata.com/)
+- [Telegraf Documentation](https://docs.influxdata.com/telegraf/)
+- [Grafana Documentation](https://grafana.com/docs/)
+- [PHP Documentation](https://www.php.net/docs.php)
+- [Wokwi Documentation](https://docs.wokwi.com/)
+
+### Acknowledgments
+
+Asst. Prof. Paul Rodolf P. Castor, M.Sc.
+
+AI assistance (Claude, by Anthropic, and ChatGPT, by OpenAI) was used for setup guidance, code review, troubleshooting, and documentation drafting. The hardware implementation, testing, and results are my own.
