@@ -340,3 +340,79 @@ flowchart LR
     H --> E
     F --> I["Perform Assigned Operations"]
 ```
+---
+## Repository Structure
+
+The project repository contains the firmware source code, configuration files, hardware documentation, and testing reports.
+
+```text
+BCA52_SmartHome_Monitoring_Control/
+│
+├── src/
+│   ├── actuators/
+│   │   └── servo.c
+│   ├── certs/
+│   │   └── emqxsl-ca.crt
+│   ├── config/
+│   │   ├── app_config.h
+│   │   ├── room_config.h
+│   │   ├── readiness.h
+│   │   ├── gateway_config.example.h
+│   │   └── gateway_settings.h
+│   ├── http/
+│   │   ├── http_gateway_client.c
+│   │   ├── http_gateway_server.c
+│   │   ├── telemetry_codec.c
+│   │   └── gateway_peer.h
+│   ├── mqtt/
+│   │   └── mqtt_manager.c
+│   ├── network/
+│   │   └── wifi_manager.c
+│   ├── sensors/
+│   │   ├── dht11.c
+│   │   ├── pir.c
+│   │   ├── ldr.c
+│   │   └── sensor_manager.c
+│   ├── tasks/
+│   │   ├── sensor_task.c
+│   │   ├── http_client_task.c
+│   │   ├── mqtt_task.c
+│   │   ├── servo_task.c
+│   │   └── telemetry_queue.h
+│   ├── main.c
+│   ├── CMakeLists.txt
+│   └── idf_component.yml
+│
+├── pio_tests/
+│   ├── test_gateway_peer/
+│   ├── test_http_client_task/
+│   ├── test_http_gateway_server/
+│   ├── test_mqtt_task/
+│   ├── test_sensor_manager/
+│   ├── test_sensor_task/
+│   ├── test_servo_task/
+│   └── test_telemetry_codec/
+│
+├── docs/
+│   ├── architecture/
+│   ├── build-verification/
+│   ├── hardware-testing/
+│   ├── integration-testing/
+│   ├── static-analysis/
+│   └── unit-testing/
+│
+├── database-viewer/
+│   └── index.php
+│
+├── scripts/
+├── platformio.ini
+├── dependencies.lock
+├── sdkconfig.kitchen
+├── sdkconfig.bathroom
+├── sdkconfig.bedroom
+├── sdkconfig.livingroom
+└── README.md
+```
+
+> [!NOTE]
+> Local credential files (`secrets.h` and `gateway_local.h`) are excluded from Git and must be configured separately.
