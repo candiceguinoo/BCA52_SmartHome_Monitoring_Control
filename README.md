@@ -137,3 +137,68 @@ flowchart LR
 
     C["MQTTX Client"] -->|"LOCK / UNLOCK"| E
     E -->|"Servo Command"| L
+```
+
+### **Architecture Layers**
+
+| Layer | Component | Description |
+|---|---|---|
+| Sensing | Four ESP32 nodes | Collects temperature, humidity, motion, and light readings. |
+| Local Communication | HTTP | Three client nodes send telemetry to the Living Room gateway. |
+| Gateway | Living Room ESP32 | Validates and forwards telemetry through MQTT. |
+| Messaging | EMQX Cloud | Receives telemetry and distributes subscribed messages. |
+| Collection | Telegraf 1.40.4 | Subscribes to MQTT telemetry topics. |
+| Storage | InfluxDB 3 Core | Stores sensor telemetry in the `smarthome` database. |
+| Monitoring | Grafana | Displays sensor readings and historical data. |
+| Database Viewer | PHP | Displays current sensor information and historical records. |
+| Actuation | SG90 Servo | Simulates a remotely controlled smart door lock. |
+
+---
+
+### **MQTT Topics**
+
+The system uses MQTT topics to organize room telemetry and remote servo commands.
+
+| Purpose | Topic |
+|---|---|
+| Room Telemetry | `smarthome/rooms/{room_id}/devices/{device_id}/telemetry` |
+| Servo Command | `smarthome/rooms/4/devices/esp32s3-livingroom-01/servo/set` |
+
+---
+
+### **Telemetry Fields**
+
+The telemetry JSON contains the following fields:
+
+| Field | Description |
+|---|---|
+| `room_id` | Identifies the room. |
+| `device_id` | Identifies the ESP32 device. |
+| `timestamp_us` | Device uptime timestamp in microseconds. |
+| `temperature_c` | Temperature reading in Celsius. |
+| `humidity_percent` | Relative humidity reading. |
+| `dht11_valid` | Indicates whether the DHT11 reading is valid. |
+| `motion_detected` | PIR motion detection state. |
+| `pir_valid` | Indicates whether the PIR reading is valid. |
+| `light_raw` | Raw LDR analog reading. |
+| `light_percent` | Converted light percentage. |
+| `ldr_valid` | Indicates whether the LDR reading is valid. |
+
+The HTTP boot ID and sequence number are transmitted through request headers. In stored telemetry, they may appear as optional fields such as `boot_id`, `sample_seq`, and `pir_edge`.
+
+---
+
+### **Related Documentation**
+
+For more details about the system implementation and testing, see:
+
+- [HTTP-to-MQTT Gateway Documentation](docs/architecture/http-mqtt-gateway.md)
+- [Integration Testing](docs/integration-testing/)
+- [Build Verification](docs/build-verification/)
+
+> [!NOTE]
+> **Local Monitoring Deployment**
+>
+> EMQX provides the cloud-hosted MQTT broker. However, Telegraf, InfluxDB, Grafana, and the PHP Database Viewer run on the local demonstration computer. The monitoring platform is not deployed to a public cloud server.
+
+---
