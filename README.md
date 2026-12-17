@@ -688,3 +688,35 @@ The results were obtained using the PlatformIO Native test environment and the s
 Detailed test reports are available in [`docs/unit-testing/`](docs/unit-testing/).
 
 ---
+## Static Analysis
+
+Static analysis is performed using **Cppcheck** through PlatformIO's `pio check` command to identify potential code issues and improve code quality across all four room environments.
+
+### Running Static Analysis
+
+Run the following commands to analyze each environment:
+
+```powershell
+pio check -e kitchen
+pio check -e bathroom
+pio check -e bedroom
+pio check -e livingroom
+```
+
+### Static Analysis Results
+
+The recorded Cppcheck results are summarized below:
+
+| Environment | High | Medium | Low |
+|---|---:|---:|---:|
+| Kitchen | 0 | 0 | 34 |
+| Bathroom | 0 | 0 | 34 |
+| Bedroom | 0 | 0 | 34 |
+| Living Room | 0 | 0 | 36 |
+| **Total** | **0** | **0** | **138** |
+
+### Static Analysis Documentation
+
+Detailed reports and supporting documentation are available in [`docs/static-analysis/`](docs/static-analysis/).
+
+---
