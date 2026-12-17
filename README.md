@@ -753,3 +753,62 @@ The following services run on the host laptop:
 > Results that could not be confirmed during testing are discussed under [Limitations](#limitations).
 
 ---
+## Engineering Decisions
+
+The following engineering decisions were made to improve system organization, reliability, and maintainability.
+
+### 1. Four-Room Distributed Architecture
+- Used four ESP32-based nodes, one for each room.
+- Assigned each node a unique room ID and device ID.
+- Allowed each room to collect sensor data independently.
+
+### 2. Centralized HTTP Gateway
+- Designated the Living Room node as the central gateway.
+- Configured the Kitchen, Bathroom, and Bedroom nodes as HTTP clients.
+- Used HTTP POST requests to send telemetry to the Living Room gateway.
+- Centralized MQTT publishing through the gateway to avoid multiple MQTT connections from the room nodes.
+
+### 3. FreeRTOS Task Separation
+- Separated sensor acquisition, HTTP communication, MQTT publishing, and servo control into dedicated tasks.
+- Used FreeRTOS queues to pass data between tasks.
+- Improved code organization and allowed tasks to operate independently.
+
+### 4. Sensor Sampling Intervals
+- Set PIR motion detection polling to every 100 milliseconds for faster response.
+- Set DHT11 and LDR sampling to every 2 seconds to balance responsiveness and resource usage.
+
+### 5. Bounded Queues and Retry Mechanisms
+- Used bounded queues to prevent excessive memory usage.
+- Implemented retry delays for temporary communication failures.
+- Discarded stale telemetry to prevent outdated readings from being processed indefinitely.
+
+### 6. Centralized Monitoring Stack
+- Used EMQX Cloud as the MQTT broker.
+- Used Telegraf to collect MQTT telemetry.
+- Used InfluxDB to store time-series sensor data.
+- Used Grafana and a PHP Database Viewer to display collected readings.
+- Hosted the monitoring services locally on the computer.
+
+### 7. Physical Hardware Verification
+- Tested the system using actual ESP32 and ESP32-S3 development boards.
+- Used DHT11, PIR, and LDR sensors in the four rooms.
+- Retained the same three-pin DHT11 modules across all nodes for hardware consistency.
+- Tested the Living Room servo actuator using a separate 5V power supply and a common ground with the ESP32.
+
+---
+
+## Limitations
+
+1. **Local Deployment:** InfluxDB, Telegraf, Grafana, and the PHP Database Viewer run on a local computer.
+2. **Gateway Dependency:** The other three rooms depend on the Living Room ESP32 to forward telemetry to the MQTT broker.
+3. **Gateway Address:** Changes to the local network may require updating the gateway IP configuration.
+4. **RAM-Based Queues:** Queued readings are lost when a board restarts or loses power.
+5. **Duplicate and Lost Readings:** The system does not guarantee exactly-once delivery. Some readings may be duplicated or lost during communication failures.
+6. **HTTP Security:** Client-to-gateway communication uses HTTP and does not encrypt request contents.
+7. **DHT11 Limitations:** DHT11 sensors have limited accuracy and may experience occasional communication errors.
+8. **Power Requirements:** The SG90 servo needs a suitable 5V power supply to operate reliably.
+9. **Network Dependency:** MQTT communication through EMQX Cloud requires an internet connection.
+10. **Gateway Verification:** The updated HTTP-to-MQTT gateway architecture requires completed configuration and end-to-end hardware testing.
+11. **Wokwi Simulation:** No Wokwi simulation configuration is currently included in the repository.
+
+---
