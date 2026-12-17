@@ -416,3 +416,191 @@ BCA52_SmartHome_Monitoring_Control/
 
 > [!NOTE]
 > Local credential files (`secrets.h` and `gateway_local.h`) are excluded from Git and must be configured separately.
+
+---
+## Getting Started
+
+Follow these steps to set up and run the BCA52 Smart Home Monitoring and Control project.
+
+### **1. Prerequisites**
+
+Make sure the following software and tools are installed:
+
+- Visual Studio Code
+- PlatformIO IDE extension
+- Git
+- ESP-IDF through PlatformIO
+- EMQX MQTT Broker
+- Telegraf
+- InfluxDB 3 Core
+- Grafana
+- PHP
+
+The project also requires the ESP32 and ESP32-S3 development boards used for the four room nodes.
+
+---
+
+### **2. Clone the Repository**
+
+Open PowerShell or the VS Code terminal and clone the repository:
+
+    git clone https://github.com/candiceguinoo/BCA52_SmartHome_Monitoring_Control.git
+
+Enter the project directory:
+
+    cd BCA52_SmartHome_Monitoring_Control
+
+Open the project in Visual Studio Code:
+
+    code .
+
+---
+
+### **3. Configure Local Credentials**
+
+The project uses local configuration files for sensitive information, such as Wi-Fi credentials and authentication settings.
+
+> [!NOTE]
+> Local credential files (`secrets.h` and `gateway_local.h`) are excluded from Git and must be configured separately.
+
+Do not commit real Wi-Fi passwords, authentication tokens, or other private credentials to the repository.
+
+---
+
+### **4. Select a Room Environment**
+
+The project contains four PlatformIO environments:
+
+| Environment | Room | Board |
+|---|---|---|
+| `kitchen` | Kitchen | ESP32 |
+| `bathroom` | Bathroom | ESP32 |
+| `bedroom` | Bedroom | ESP32-S3 |
+| `livingroom` | Living Room | ESP32-S3 |
+
+Each environment contains the configuration needed for its corresponding room node.
+
+---
+
+### **5. Build the Firmware**
+
+The firmware can be compiled for each room using PlatformIO.
+
+**Kitchen**
+
+    pio run -e kitchen
+
+**Bathroom**
+
+    pio run -e bathroom
+
+**Bedroom**
+
+    pio run -e bedroom
+
+**Living Room**
+
+    pio run -e livingroom
+
+> [!TIP]
+> A successful compilation should end with a `SUCCESS` message.
+
+---
+
+### **6. Connect the Hardware**
+
+Connect the required sensors to their corresponding ESP32 or ESP32-S3 board.
+
+The system uses:
+
+- DHT11 for temperature and humidity monitoring.
+- LDR for light monitoring.
+- PIR sensor for motion detection.
+- SG90 servo motor for Living Room door-lock control.
+
+Connect the board to the computer through USB before uploading its firmware.
+
+---
+
+### **7. Upload the Firmware**
+
+Upload the firmware according to the room connected to the computer.
+
+**Kitchen**
+
+    pio run -e kitchen -t upload
+
+**Other Rooms**
+
+    pio run -e bathroom -t upload
+    pio run -e bedroom -t upload
+    pio run -e livingroom -t upload
+
+Make sure the correct physical board is connected before uploading the firmware.
+
+---
+
+### **8. Monitor the Device**
+
+After uploading, open the serial monitor:
+
+    pio device monitor -b 115200
+
+The terminal should display startup information and sensor activity.
+
+Example output:
+
+    SMART HOME MONITORING AND CONTROL
+    Room ID: 2
+    Device ID: esp32-bathroom-01
+
+The exact Room ID and Device ID depend on the firmware environment uploaded to the board.
+
+---
+
+### **9. Start the Local Monitoring Services**
+
+The monitoring system requires the local data-monitoring services to be running on the demonstration computer.
+
+The telemetry follows this pipeline:
+
+    Room Sensors
+         │
+         ▼
+    ESP32 / ESP32-S3
+         │
+         │ HTTP
+         ▼
+    Living Room Gateway
+         │
+         │ MQTT
+         ▼
+      EMQX Cloud
+         │
+         ▼
+      Telegraf
+         │
+         ▼
+      InfluxDB
+         │
+         ▼
+       Grafana
+
+The Living Room ESP32-S3 acts as the central HTTP-to-MQTT gateway for the Kitchen, Bathroom, and Bedroom nodes.
+
+> [!NOTE]
+> EMQX Cloud provides the MQTT broker, while Telegraf, InfluxDB, Grafana, and the PHP Database Viewer run locally on the demonstration computer.
+
+---
+
+### **10. Open the Monitoring Dashboard**
+
+Once the nodes and local monitoring services are running, open Grafana in a web browser:
+
+    http://127.0.0.1:3000/
+
+The Grafana dashboard displays sensor information from the Kitchen, Bathroom, Bedroom, and Living Room.
+
+The current implementation runs locally on the project laptop and is not deployed to a public cloud server.
+
+---
