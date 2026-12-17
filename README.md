@@ -705,33 +705,42 @@ pio check -e livingroom
 
 ### Static Analysis Results
 
-The recorded Cppcheck results are summarized below:
+Static analysis was performed using **PlatformIO Check (`pio check`)** with **Cppcheck** across all four room environments.
 
-| Environment | High | Medium | Low |
-|---|---:|---:|---:|
-| Kitchen | 0 | 0 | 34 |
-| Bathroom | 0 | 0 | 34 |
-| Bedroom | 0 | 0 | 34 |
-| Living Room | 0 | 0 | 36 |
-| **Total** | **0** | **0** | **138** |
+| Environment | Tool | Status |
+|:---|:---|:---:|
+| Kitchen | Cppcheck | PASS |
+| Bathroom | Cppcheck | PASS |
+| Bedroom | Cppcheck | PASS |
+| Living Room | Cppcheck | PASS |
 
-### Static Analysis Results
+#### Static Analysis Screenshots
 
-Static analysis was performed using PlatformIO Check (`pio check`) with the Cppcheck tool for all four room environments.
+**Kitchen**
 
-**1. Kitchen**
-<img width="456" alt="Kitchen Static Analysis Results" src="https://github.com/user-attachments/assets/877d8e8c-7bcb-4c9c-86db-7798ddd3cadf" />
+<p align="center">
+  <img width="400" alt="Kitchen Static Analysis" src="https://github.com/user-attachments/assets/877d8e8c-7bcb-4c9c-86db-7798ddd3cadf" />
+</p>
 
-**2. Bathroom**
-<img width="438" alt="Bathroom Static Analysis Results" src="https://github.com/user-attachments/assets/4ee413fe-ec00-4803-bac4-0c48003774e2" />
+**Bathroom**
 
-**3. Bedroom**
-<img width="447" alt="Bedroom Static Analysis Results" src="https://github.com/user-attachments/assets/a5a3cbcb-3e29-4d48-bc47-ea94335c7b05" />
+<p align="center">
+  <img width="400" alt="Bathroom Static Analysis" src="https://github.com/user-attachments/assets/4ee413fe-ec00-4803-bac4-0c48003774e2" />
+</p>
 
-**4. Living Room**
-<img width="442" alt="Living Room Static Analysis Results" src="https://github.com/user-attachments/assets/cf1b08a6-dbf8-46b3-bd76-81a11518e5cd" />
+**Bedroom**
 
-**Recorded Result:** Static analysis was completed for all four room environments using PlatformIO Check and Cppcheck.
+<p align="center">
+  <img width="400" alt="Bedroom Static Analysis" src="https://github.com/user-attachments/assets/a5a3cbcb-3e29-4d48-bc47-ea94335c7b05" />
+</p>
+
+**Living Room**
+
+<p align="center">
+  <img width="400" alt="Living Room Static Analysis" src="https://github.com/user-attachments/assets/cf1b08a6-dbf8-46b3-bd76-81a11518e5cd" />
+</p>
+
+**Recorded Result:** All four room environments successfully passed static analysis using Cppcheck.
 
 Detailed reports and supporting documentation are available in [`docs/static-analysis/`](docs/static-analysis/).
 
