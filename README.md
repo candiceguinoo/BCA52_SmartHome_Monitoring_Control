@@ -61,3 +61,31 @@ The Living Room node also controls an SG90 servo motor through MQTT commands. Th
 3. The Living Room validates the command and sends it to the servo control task.
 4. The servo moves to the requested position.
 5. After an `UNLOCK` command, the servo automatically returns to 0 degrees after 10 seconds.
+
+---
+## Features
+
+- Four independent ESP32-based nodes with unique room and device identities.
+- Temperature and humidity monitoring using DHT11 sensors.
+- Motion detection using PIR sensors.
+- Light-level monitoring using LDR sensors.
+- Custom native DHT11 driver with checksum validation.
+- Independent FreeRTOS tasks for sensor acquisition and communication.
+- PIR polling every 100 milliseconds.
+- Temperature, humidity, and light sampling every 2 seconds.
+- HTTP communication between the three client nodes and the Living Room gateway.
+- Centralized MQTT communication through the Living Room ESP32.
+- MQTT over TLS with QoS 1.
+- Gateway authentication, IPv4 subnet filtering, and duplicate detection.
+- Bounded queues and retry mechanisms for temporary communication failures.
+- Automatic gateway discovery through mDNS.
+- InfluxDB storage for sensor telemetry.
+- Grafana dashboard for sensor data visualization.
+- PHP Database Viewer for current and historical readings.
+- MQTT-controlled SG90 servo door lock.
+- Automatic door relocking after 10 seconds.
+- Local readiness reporting and build identity logging.
+- Host-based Unity unit testing.
+- Cppcheck static code analysis across the four PlatformIO environments.
+
+---
