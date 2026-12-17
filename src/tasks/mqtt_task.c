@@ -32,7 +32,7 @@ static void mqtt_publishing_task(void *pvParameters)
         return;
     }
 
-    telemetry_queue_item_t pending_item;
+    telemetry_queue_item_t pending_item = {0};
     bool pending_available = false;
     uint32_t retry_delay_ms = MQTT_PUBLISH_RETRY_INITIAL_MS;
 

@@ -231,8 +231,7 @@ esp_err_t mqtt_manager_init(void)
                     (const char *)_binary_emqxsl_ca_crt_start,
 
                 .certificate_len =
-                    _binary_emqxsl_ca_crt_end -
-                    _binary_emqxsl_ca_crt_start
+                    (uintptr_t)_binary_emqxsl_ca_crt_end - (uintptr_t)_binary_emqxsl_ca_crt_start
             }
         },
 
