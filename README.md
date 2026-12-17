@@ -65,27 +65,38 @@ The Living Room node also controls an SG90 servo motor through MQTT commands. Th
 ---
 ## Features
 
-- Four independent ESP32-based nodes with unique room and device identities.
+- Four-room environmental monitoring.
 - Temperature and humidity monitoring using DHT11 sensors.
 - Motion detection using PIR sensors.
 - Light-level monitoring using LDR sensors.
-- Custom native DHT11 driver with checksum validation.
-- Independent FreeRTOS tasks for sensor acquisition and communication.
-- PIR polling every 100 milliseconds.
-- Temperature, humidity, and light sampling every 2 seconds.
+- Independent FreeRTOS sensor acquisition tasks.
+- Near-real-time PIR state updates using a 100 ms polling interval.
+- Periodic sensor readings every 2 seconds.
 - HTTP communication between the three client nodes and the Living Room gateway.
 - Centralized MQTT communication through the Living Room ESP32.
-- MQTT over TLS with QoS 1.
-- Gateway authentication, IPv4 subnet filtering, and duplicate detection.
+- Secure MQTT communication using TLS.
+- JSON telemetry validation and device authentication.
 - Bounded queues and retry mechanisms for temporary communication failures.
-- Automatic gateway discovery through mDNS.
 - InfluxDB storage for sensor telemetry.
-- Grafana dashboard for sensor data visualization.
-- PHP Database Viewer for current and historical readings.
+- Grafana dashboard for data visualization.
+- PHP-based Database Viewer for current sensor readings and historical records.
 - MQTT-controlled SG90 servo door lock.
 - Automatic door relocking after 10 seconds.
-- Local readiness reporting and build identity logging.
-- Host-based Unity unit testing.
-- Cppcheck static code analysis across the four PlatformIO environments.
+- Unit testing and static code analysis using PlatformIO.
 
 ---
+## Learning Objectives
+
+This project aims to demonstrate the following learning objectives:
+
+1. Understand the implementation of IoT systems using ESP32 microcontrollers.
+2. Apply sensor interfacing and GPIO configuration.
+3. Understand multitasking and task scheduling using FreeRTOS.
+4. Implement inter-task communication using FreeRTOS queues.
+5. Apply HTTP and MQTT communication in an IoT environment.
+6. Understand centralized gateway architecture.
+7. Process and transmit sensor data using JSON.
+8. Store and visualize IoT telemetry using InfluxDB and Grafana.
+9. Implement remote actuator control using MQTT.
+10. Apply unit testing, static analysis, and functional verification.
+11. Understand the limitations of local network-based IoT deployments.
