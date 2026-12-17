@@ -1,19 +1,20 @@
+<div align="center">
+
 # 🏠 BCA52 Smart Home Logging, Monitoring, and Remote Control Using ESP32
 
-A four-room IoT-based smart home system developed using ESP32, ESP32-S3, native ESP-IDF, and FreeRTOS.
+### A Four-Room ESP32-Based Smart Home Project Built with ESP-IDF and FreeRTOS
 
-Monitor temperature, humidity, motion, and light conditions across four rooms, store sensor readings in a time-series database, and view the collected data through Grafana and a PHP Database Viewer. The Living Room node also controls an SG90 servo motor to simulate a remotely controlled door lock.
+Monitor temperature, humidity, motion, and light conditions across four rooms, store sensor readings in a time-series database, and visualize the collected data through Grafana and a PHP Database Viewer. The Living Room node also supports remote servo door-lock control.
 
-| Information | Details |
-|---|---|
-| Course | BCA152 – Microcontrollers |
-| Institution | Mindanao State University – Iligan Institute of Technology |
-| Project | Project No. 3 |
-| Boards | ESP32 DevKit V1 and ESP32-S3 DevKitC-1 |
-| Framework | ESP-IDF 6.0.1 |
-| RTOS | FreeRTOS |
-| Language | C |
-| Build System | PlatformIO |
+![Board](https://img.shields.io/badge/Board-ESP32%20%7C%20ESP32--S3-red)
+![Framework](https://img.shields.io/badge/Framework-ESP--IDF%206.0.1-blue)
+![RTOS](https://img.shields.io/badge/RTOS-FreeRTOS-green)
+![Language](https://img.shields.io/badge/Language-C-blue)
+![Build](https://img.shields.io/badge/Build-PlatformIO-orange)
+![Rooms](https://img.shields.io/badge/Rooms-4-brightgreen)
+
+</div>
+
 ---
 ## 🌿 Project Overview
 
