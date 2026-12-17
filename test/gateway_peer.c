@@ -8,7 +8,7 @@ static bool hotspot(uint32_t address)
     return memcmp(&address, subnet, sizeof(subnet)) == 0;
 }
 
-int main(void)
+void app_main(void)
 {
     struct sockaddr_storage peer = {0};
     struct sockaddr_in v4 = {0};
