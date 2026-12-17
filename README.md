@@ -202,3 +202,33 @@ For more details, see:
 > EMQX provides the cloud-hosted MQTT broker. However, Telegraf, InfluxDB, Grafana, and the PHP Database Viewer run on the local demonstration computer. The monitoring platform is not deployed to a public cloud server.
 
 ---
+## FreeRTOS Architecture
+
+The project uses FreeRTOS to manage multiple operations independently. Each ESP32 node runs dedicated tasks for sensor acquisition and communication.
+
+The Living Room node also handles HTTP requests from the other three rooms, MQTT communication, and servo motor control.
+
+### **Task Design**
+
+| Task | Responsibility |
+|---|---|
+| `sensor_task` | Reads temperature, humidity, and light sensor values. |
+| PIR Monitoring | Checks the PIR sensor for motion detection. |
+| HTTP Client Task | Sends sensor telemetry from Kitchen, Bathroom, and Bedroom to the Living Room gateway. |
+| HTTP Server Task | Receives and processes telemetry requests from the three client nodes. |
+| `mqtt_task` | Handles MQTT connection and telemetry publishing from the Living Room gateway. |
+| `servo_task` | Processes servo commands and controls the SG90 motor. |
+
+> [!NOTE]
+> Task availability and responsibilities depend on the node's assigned role. The three client nodes handle HTTP telemetry transmission, while the Living Room node handles gateway communication and servo control.
+
+### **Sensor Sampling**
+
+The firmware uses periodic sensor acquisition to collect environmental information.
+
+| Sensor | Function | Sampling Interval |
+|---|---|---|
+| DHT11 | Temperature and humidity monitoring | 2 seconds |
+| PIR | Motion detection | 100 milliseconds |
+| LDR | Light-level monitoring | 2 seconds |
+
