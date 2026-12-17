@@ -232,3 +232,32 @@ The firmware uses periodic sensor acquisition to collect environmental informati
 | PIR | Motion detection | 100 milliseconds |
 | LDR | Light-level monitoring | 2 seconds |
 
+---
+
+## Hardware Components
+
+The project uses four ESP32-based development boards assigned to different rooms.
+
+### **Microcontroller Boards**
+
+| Room | Development Board | Device ID |
+|---|---|---|
+| Kitchen | ESP32 DevKit V1 | `esp32-kitchen-01` |
+| Bathroom | ESP32 DevKit V1 | `esp32-bathroom-01` |
+| Bedroom | ESP32-S3 DevKitC-1 | `esp32s3-bedroom-01` |
+| Living Room | ESP32-S3 DevKitC-1 | `esp32s3-livingroom-01` |
+
+### **Sensors and Actuator**
+
+| Component | Quantity | Purpose |
+|---|---:|---|
+| DHT11 Temperature and Humidity Sensor | 4 | Measures temperature and relative humidity. |
+| PIR Motion Sensor | 4 | Detects movement within each room. |
+| LDR Sensor | 4 | Measures relative light intensity. |
+| SG90 Servo Motor | 1 | Simulates the remotely controlled door lock. |
+
+> [!IMPORTANT]
+> **DHT11 Hardware Substitution**
+>
+> The original project specification identifies DHT22 sensors. However, the actual implementation uses three-pin DHT11 modules across all four ESP32 nodes. This substitution is documented in the project's hardware substitution report.
+
