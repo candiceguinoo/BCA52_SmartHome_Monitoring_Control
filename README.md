@@ -329,7 +329,7 @@ The readiness process helps identify whether the required components have initia
 **Node Readiness Flowchart**
 
 ```mermaid
-flowchart TD
+flowchart LR
     A["System Startup"] --> B["Initialize ESP-IDF Components"]
     B --> C["Initialize GPIO and Sensors"]
     C --> D["Initialize FreeRTOS Tasks"]
