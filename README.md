@@ -755,45 +755,18 @@ The following services run on the host laptop:
 ---
 ## Engineering Decisions
 
-The following engineering decisions were made to improve system organization, reliability, and maintainability.
-
-### 1. Four-Room Distributed Architecture
-- Used four ESP32-based nodes, one for each room.
-- Assigned each node a unique room ID and device ID.
-- Allowed each room to collect sensor data independently.
-
-### 2. Centralized HTTP Gateway
-- Designated the Living Room node as the central gateway.
-- Configured the Kitchen, Bathroom, and Bedroom nodes as HTTP clients.
-- Used HTTP POST requests to send telemetry to the Living Room gateway.
-- Centralized MQTT publishing through the gateway to avoid multiple MQTT connections from the room nodes.
-
-### 3. FreeRTOS Task Separation
-- Separated sensor acquisition, HTTP communication, MQTT publishing, and servo control into dedicated tasks.
-- Used FreeRTOS queues to pass data between tasks.
-- Improved code organization and allowed tasks to operate independently.
-
-### 4. Sensor Sampling Intervals
-- Set PIR motion detection polling to every 100 milliseconds for faster response.
-- Set DHT11 and LDR sampling to every 2 seconds to balance responsiveness and resource usage.
-
-### 5. Bounded Queues and Retry Mechanisms
-- Used bounded queues to prevent excessive memory usage.
-- Implemented retry delays for temporary communication failures.
-- Discarded stale telemetry to prevent outdated readings from being processed indefinitely.
-
-### 6. Centralized Monitoring Stack
-- Used EMQX Cloud as the MQTT broker.
-- Used Telegraf to collect MQTT telemetry.
-- Used InfluxDB to store time-series sensor data.
-- Used Grafana and a PHP Database Viewer to display collected readings.
-- Hosted the monitoring services locally on the computer.
-
-### 7. Physical Hardware Verification
-- Tested the system using actual ESP32 and ESP32-S3 development boards.
-- Used DHT11, PIR, and LDR sensors in the four rooms.
-- Retained the same three-pin DHT11 modules across all nodes for hardware consistency.
-- Tested the Living Room servo actuator using a separate 5V power supply and a common ground with the ESP32.
+| Area | Engineering Decision | Reason |
+|:---|:---|:---|
+| **System Architecture** | Used four ESP32-based nodes, each assigned a unique room ID and device ID. | Allows independent monitoring of the four rooms. |
+| **Communication** | Designated the Living Room node as the central HTTP gateway. Kitchen, Bathroom, and Bedroom send telemetry through HTTP POST requests. | Centralizes communication and MQTT publishing. |
+| **Task Management** | Separated sensor acquisition, HTTP communication, MQTT publishing, and servo control into dedicated FreeRTOS tasks. | Improves task organization and independent operation. |
+| **Sensor Sampling** | Set PIR polling to 100 ms and DHT11/LDR sampling to 2 seconds. | Provides faster motion detection while balancing sensor and system workload. |
+| **Data Handling** | Used bounded FreeRTOS queues, retry delays, and stale telemetry handling. | Helps control memory usage and manage temporary communication failures. |
+| **Data Storage** | Used Telegraf to collect MQTT messages and InfluxDB to store time-series telemetry. | Provides centralized collection and storage of sensor readings. |
+| **Data Visualization** | Used Grafana and a PHP Database Viewer to display collected data. | Makes room conditions and recorded sensor readings easier to monitor. |
+| **Hardware Selection** | Used ESP32 and ESP32-S3 boards with DHT11, PIR, and LDR sensors. Retained three-pin DHT11 modules across all rooms. | Maintains consistent hardware across the four nodes. |
+| **Actuator Control** | Used an SG90 servo for the Living Room door lock, with a separate 5V supply and common ground. | Provides more suitable power for servo operation. |
+| **Deployment** | Hosted Telegraf, InfluxDB, Grafana, and the PHP viewer locally, while using EMQX Cloud as the MQTT broker. | Separates local monitoring services from cloud-based MQTT communication. |
 
 ---
 
