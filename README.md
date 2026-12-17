@@ -112,3 +112,28 @@ The system consists of four ESP32-based nodes, each assigned to a specific room.
 | Bathroom | 2 | `esp32-bathroom-01` | ESP32 DevKit V1 | HTTP client |
 | Bedroom | 3 | `esp32s3-bedroom-01` | ESP32-S3 DevKitC-1 | HTTP client |
 | Living Room | 4 | `esp32s3-livingroom-01` | ESP32-S3 DevKitC-1 | HTTP-to-MQTT gateway and servo controller |
+
+### System Architecture Diagram
+
+```mermaid
+flowchart LR
+    subgraph Nodes["Four-Room Smart Home"]
+        K["Kitchen ESP32<br/>DHT11 + PIR + LDR"]
+        B["Bathroom ESP32<br/>DHT11 + PIR + LDR"]
+        D["Bedroom ESP32-S3<br/>DHT11 + PIR + LDR"]
+        L["Living Room ESP32-S3<br/>DHT11 + PIR + LDR + Servo<br/>HTTP-to-MQTT Gateway"]
+    end
+
+    K -->|"HTTP POST"| L
+    B -->|"HTTP POST"| L
+    D -->|"HTTP POST"| L
+
+    L -->|"MQTT over TLS"| E["EMQX Cloud"]
+    E -->|"MQTT Subscription"| T["Telegraf"]
+    T --> I["InfluxDB 3 Core"]
+
+    I --> G["Grafana Dashboard"]
+    I --> P["PHP Database Viewer"]
+
+    C["MQTTX Client"] -->|"LOCK / UNLOCK"| E
+    E -->|"Servo Command"| L
