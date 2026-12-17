@@ -16,7 +16,7 @@ Monitor temperature, humidity, motion, and light conditions across four rooms, s
 </div>
 
 ---
-## 🌿 Project Overview
+## Project Overview
 
 The **Smart Home Logging, Monitoring, and Remote Control System** is a four-node Internet of Things (IoT) project designed to monitor and control different areas of a model smart home.
 
@@ -39,3 +39,25 @@ The Living Room node also controls an SG90 servo motor through MQTT commands. Th
 > The SG90 servo is used to demonstrate remote actuator control. It is not a security-rated door lock.
 
 ---
+
+## At a Glance
+
+| Monitoring | Processing | Communication | Data and Control |
+|---|---|---|---|
+| 4 rooms, DHT11, PIR, LDR | ESP-IDF, FreeRTOS, queues | HTTP, MQTT over TLS | InfluxDB, Grafana, PHP Viewer, SG90 |
+
+### Telemetry Path
+
+1. Kitchen, Bathroom, and Bedroom send sensor readings to the Living Room through HTTP.
+2. Living Room validates and queues the incoming telemetry.
+3. The MQTT publishing task forwards accepted readings to EMQX.
+4. Telegraf collects MQTT messages and writes them to InfluxDB.
+5. Grafana and the PHP Database Viewer display the collected information.
+
+### Door Control Path
+
+1. MQTTX publishes `LOCK` or `UNLOCK` to the Living Room servo command topic.
+2. EMQX delivers the command to the Living Room ESP32.
+3. The Living Room validates the command and sends it to the servo control task.
+4. The servo moves to the requested position.
+5. After an `UNLOCK` command, the servo automatically returns to 0 degrees after 10 seconds.
