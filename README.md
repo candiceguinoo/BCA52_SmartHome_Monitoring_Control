@@ -190,11 +190,11 @@ The HTTP boot ID and sequence number are transmitted through request headers. In
 
 ### **Related Documentation**
 
-For more details about the system implementation and testing, see:
+For more details, see:
 
-- [HTTP-to-MQTT Gateway Documentation](docs/architecture/http-mqtt-gateway.md)
-- [Integration Testing](docs/integration-testing/)
-- [Build Verification](docs/build-verification/)
+- [`docs/architecture/http-mqtt-gateway.md`](docs/architecture/http-mqtt-gateway.md)
+- [`docs/integration-testing/`](docs/integration-testing/)
+- [`docs/build-verification/`](docs/build-verification/)
 
 > [!NOTE]
 > **Local Monitoring Deployment**
