@@ -322,3 +322,21 @@ stateDiagram-v2
     Unlocked --> Locked: LOCK command
     Unlocked --> Locked: 10-second timeout
 ```
+### **Node Readiness**
+
+The readiness process helps identify whether the required components have initialized successfully.
+
+**Node Readiness Flowchart**
+
+```mermaid
+flowchart TD
+    A["System Startup"] --> B["Initialize ESP-IDF Components"]
+    B --> C["Initialize GPIO and Sensors"]
+    C --> D["Initialize FreeRTOS Tasks"]
+    D --> E{"Initialization Successful?"}
+    E -->|Yes| F["Node Ready"]
+    E -->|No| G["Log Initialization Error"]
+    G --> H["Retry or Handle Failure"]
+    H --> E
+    F --> I["Perform Assigned Operations"]
+```
