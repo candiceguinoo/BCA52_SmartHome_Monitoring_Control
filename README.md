@@ -715,7 +715,23 @@ The recorded Cppcheck results are summarized below:
 | Living Room | 0 | 0 | 36 |
 | **Total** | **0** | **0** | **138** |
 
-### Static Analysis Documentation
+### Static Analysis Results
+
+Static analysis was performed using PlatformIO Check (`pio check`) with the Cppcheck tool for all four room environments.
+
+**1. Kitchen**
+<img width="456" alt="Kitchen Static Analysis Results" src="https://github.com/user-attachments/assets/877d8e8c-7bcb-4c9c-86db-7798ddd3cadf" />
+
+**2. Bathroom**
+<img width="438" alt="Bathroom Static Analysis Results" src="https://github.com/user-attachments/assets/4ee413fe-ec00-4803-bac4-0c48003774e2" />
+
+**3. Bedroom**
+<img width="447" alt="Bedroom Static Analysis Results" src="https://github.com/user-attachments/assets/a5a3cbcb-3e29-4d48-bc47-ea94335c7b05" />
+
+**4. Living Room**
+<img width="442" alt="Living Room Static Analysis Results" src="https://github.com/user-attachments/assets/cf1b08a6-dbf8-46b3-bd76-81a11518e5cd" />
+
+**Recorded Result:** Static analysis was completed for all four room environments using PlatformIO Check and Cppcheck.
 
 Detailed reports and supporting documentation are available in [`docs/static-analysis/`](docs/static-analysis/).
 
