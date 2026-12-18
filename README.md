@@ -756,7 +756,12 @@ I (79092) SERVO_TASK: Automatic door relock timeout
 I (79092) SERVO: Servo moved to 0 degrees
 I (79092) SERVO_TASK: Door automatically locked
 ```
-
+> [!NOTE]
+> Detailed hardware testing reports are available in [docs/hardware-testing/](docs/hardware-testing/).
+>
+> Integration testing reports are available in [docs/integration-testing/](docs/integration-testing/).
+>
+> Build verification results are available in [docs/build-verification/](docs/build-verification/).
 ---
 ## Unit Testing
 
