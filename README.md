@@ -224,23 +224,17 @@ FreeRTOS queues and status flags are used to safely exchange information between
 ### Communication Flow
 
 ```mermaid
-flowchart TD
-    A[Kitchen / Bathroom / Bedroom]
-    B[Sensor Task]
-    C[Telemetry Queue]
-    D[HTTP Client Task]
-    E[Living Room Gateway]
-    F[Telemetry Queue]
-    G[MQTT Publishing Task]
-    H[MQTT Broker]
+flowchart LR
+    A[Kitchen / Bathroom / Bedroom] --> B[Sensor Task]
+    B --> C[Telemetry Queue]
+    C --> D[HTTP Client Task]
+    D --> E[Living Room Gateway]
+    E --> F[Telemetry Queue]
+    F --> G[MQTT Publishing Task]
+    G --> H[MQTT Broker]
 
-    A --> B --> C --> D --> E --> F --> G --> H
-
-    I[MQTT Command]
-    J[Servo Command Queue]
-    K[Servo Control Task]
-
-    I --> J --> K
+    I[MQTT Command] --> J[Servo Command Queue]
+    J --> K[Servo Control Task]
 ```
 
 ---
@@ -657,27 +651,15 @@ The monitoring system requires the local data-monitoring services to be running 
 
 The telemetry follows this pipeline:
 
-    Room Sensors
-         │
-         ▼
-    ESP32 / ESP32-S3
-         │
-         │ HTTP
-         ▼
-    Living Room Gateway
-         │
-         │ MQTT
-         ▼
-      EMQX Cloud
-         │
-         ▼
-      Telegraf
-         │
-         ▼
-      InfluxDB
-         │
-         ▼
-       Grafana
+```mermaid
+flowchart LR
+    A[Room Sensors] --> B[ESP32 / ESP32-S3]
+    B -->|HTTP| C[Living Room Gateway]
+    C -->|MQTT| D[EMQX Cloud]
+    D --> E[Telegraf]
+    E --> F[InfluxDB]
+    F --> G[Grafana]
+```
 
 The Living Room ESP32-S3 acts as the central HTTP-to-MQTT gateway for the Kitchen, Bathroom, and Bedroom nodes.
 
@@ -1016,8 +998,9 @@ The following services run on the host laptop:
 7. **DHT11 Limitations:** DHT11 sensors have limited accuracy and may experience occasional communication errors.
 8. **Power Requirements:** The SG90 servo needs a suitable 5V power supply to operate reliably.
 9. **Network Dependency:** MQTT communication through EMQX Cloud requires an internet connection.
-10. **Gateway Verification:** The updated HTTP-to-MQTT gateway architecture requires completed configuration and end-to-end hardware testing.
-11. **Wokwi Simulation:** No Wokwi simulation configuration is currently included in the repository.
+10. **PIR Display Delay** PIR motion changes may take time to appear on the Grafana dashboard.
+11. **Gateway Verification:** The updated HTTP-to-MQTT gateway architecture requires completed configuration and end-to-end hardware testing.
+12. **Wokwi Simulation:** No Wokwi simulation configuration is currently included in the repository.
 
 ---
 ## Future Improvements
