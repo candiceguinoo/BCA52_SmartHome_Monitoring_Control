@@ -209,6 +209,41 @@ The firmware uses periodic sensor acquisition to collect environmental informati
 | LDR | Light-level monitoring | 2 seconds |
 
 ---
+## Inter-Task Communication
+
+FreeRTOS queues and status flags are used to safely exchange information between different parts of the system.
+
+| Mechanism | Communication | Purpose |
+|---|---|---|
+| Telemetry Queue | Sensor Task → HTTP/MQTT Task | Passes sensor readings without blocking sensor collection. |
+| Gateway Queue | HTTP Gateway → MQTT Task | Passes readings received from remote rooms for MQTT publishing. |
+| Servo Command Queue | MQTT Handler → Servo Task | Sends valid `LOCK` or `UNLOCK` commands to the servo task. |
+| Status Flags | System Components → Status Logger | Keeps track of Wi-Fi, HTTP, MQTT, and system status. |
+| Connection Events | Wi-Fi/MQTT → Tasks | Allows communication tasks to react when a connection is lost or restored. |
+
+### Communication Flow
+
+```mermaid
+flowchart TD
+    A[Kitchen / Bathroom / Bedroom]
+    B[Sensor Task]
+    C[Telemetry Queue]
+    D[HTTP Client Task]
+    E[Living Room Gateway]
+    F[Telemetry Queue]
+    G[MQTT Publishing Task]
+    H[MQTT Broker]
+
+    A --> B --> C --> D --> E --> F --> G --> H
+
+    I[MQTT Command]
+    J[Servo Command Queue]
+    K[Servo Control Task]
+
+    I --> J --> K
+```
+
+---
 ### Actual Hardware Setup
 
 <p align="center">
