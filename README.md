@@ -245,7 +245,7 @@ flowchart LR
 </p>
 
 <p align="center">
-  <em>Figure: Actual hardware implementation of the four-room Smart Home Monitoring and Control System.</em>
+  <em>Actual hardware implementation of the four-room Smart Home Monitoring and Control System.</em>
 </p>
 
 ## Hardware Components
