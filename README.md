@@ -645,6 +645,118 @@ Build results are recorded in [`docs/build-verification/four-environment-build.m
 > [!NOTE]
 > **Flash-Size Note:** The Living Room application used approximately 97% of its 1 MiB application partition at the last recorded build.
 
+--- 
+## Project Documentation
+
+This section presents the actual hardware implementation, software monitoring dashboards, database records, and MQTT communication of the Smart Home Monitoring and Control System.
+
+### 1. Hardware Documentation
+
+The following images show the actual hardware implementation of each room node.
+
+**Kitchen**
+
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/ecd10eef-1a1b-4e26-8634-319214a7e73d" width="700" alt="Kitchen Hardware Setup">
+</p>
+<p align="center"><em>Figure 1. Actual hardware setup of the Kitchen ESP32 sensor node.</em></p>
+
+**Bathroom**
+
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/b7c8c88e-c9a9-4e21-abcc-3788ff12336f" width="700" alt="Bathroom Hardware Setup">
+</p>
+<p align="center"><em>Figure 2. Actual hardware setup of the Bathroom ESP32 sensor node.</em></p>
+
+**Bedroom**
+
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/7fa8fa98-b48b-440f-8bf7-55cb41c5e27f" width="700" alt="Bedroom Hardware Setup">
+</p>
+<p align="center"><em>Figure 3. Actual hardware setup of the Bedroom ESP32-S3 sensor node.</em></p>
+
+**Living Room**
+
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/7021977c-9004-44c8-acf1-c195efe137bd" width="700" alt="Living Room Hardware Setup">
+</p>
+<p align="center"><em>Figure 4. Actual hardware setup of the Living Room ESP32-S3 node with servo door lock.</em></p>
+
+### 2. Software Monitoring and Visualization
+
+This section presents the software interfaces used to monitor sensor readings, visualize room conditions, and view stored telemetry data.
+
+**2.1 Room Sensor Monitoring**
+
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/7ce4795b-28b2-4f5d-91d3-f34a2f4a0396" width="550" alt="Room Sensor Monitoring Dashboard">
+</p>
+
+<p align="center"><em>Figure 5. Temperature, humidity, light, and motion readings across all four rooms.</em></p>
+
+**2.2 Live Motion Monitoring**
+
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/f95d1fe4-bb75-4516-bd74-953bf008aa83" width="550" alt="Live Motion Monitoring">
+</p>
+
+<p align="center"><em>Figure 6. Live motion detection records with corresponding timestamps.</em></p>
+
+**2.3 Grafana Dashboard**
+
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/58a135e6-3129-4ee7-a7fc-4c97ef4a25ea" width="550" alt="Grafana Dashboard">
+</p>
+
+<p align="center"><em>Figure 7. Grafana visualization of average sensor readings per room.</em></p>
+
+**2.4 Smart Home Database Viewer**
+
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/692b5437-1856-45d9-9ba9-c23dfb4841c7" width="700" alt="Smart Home Database Records">
+</p>
+<p align="center"><em>Figure 8. Stored sensor records with their corresponding timestamps.</em></p>
+
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/706033b7-1ff6-4be0-a6fd-1aee2dd6169f" width="700" alt="Smart Home Database Viewer - Overview">
+</p>
+<p align="center"><em>Figure 9. Smart Home Database Viewer displaying the database interface.</em></p>
+
+**2.5 EMQX Cloud Broker**
+
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/1295328d-b8fa-4ad9-aeab-684643bea783" width="550" alt="EMQX Cloud Dashboard">
+</p>
+
+<p align="center"><em>Figure 9. EMQX Cloud broker used for MQTT communication.</em></p>
+
+### 3. MQTT Communication and Servo Control
+
+**3.1 MQTTX Telemetry and Command Monitoring**
+
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/70442e47-be70-4787-bca1-238546bbfadb" width="550" alt="MQTTX Communication Monitoring">
+</p>
+
+<p align="center"><em>Figure 10. MQTTX monitoring room telemetry and servo control commands through EMQX Cloud.</em></p>
+
+**3.2 Serial Monitor Logs**
+
+The following terminal logs demonstrate successful MQTT message publishing, servo command reception, and automatic door relocking.
+
+```text
+Published sensor data. Message ID: 56419
+MQTT message published successfully
+
+Received servo command: UNLOCK
+Servo moved to 90 degrees
+Door unlock position selected
+
+I (79092) SERVO_TASK: Automatic door relock timeout
+I (79092) SERVO: Servo moved to 0 degrees
+I (79092) SERVO_TASK: Door automatically locked
+```
+
 ---
 ## Unit Testing
 
