@@ -245,9 +245,9 @@ The firmware uses periodic sensor acquisition to collect environmental informati
 
 ## Hardware Components
 
-The project uses four ESP32-based development boards assigned to different rooms.
+Four ESP32 boards are assigned to four rooms to monitor temperature, humidity, motion, and light. The Living Room also uses a servo motor for door-lock control.
 
-### **Microcontroller Boards**
+### 1. Microcontroller Boards
 
 | Room | Development Board | Device ID |
 |---|---|---|
@@ -256,33 +256,106 @@ The project uses four ESP32-based development boards assigned to different rooms
 | Bedroom | ESP32-S3 DevKitC-1 | `esp32s3-bedroom-01` |
 | Living Room | ESP32-S3 DevKitC-1 | `esp32s3-livingroom-01` |
 
-### **Sensors and Actuator**
+### 2. Sensors and Actuator
 
-| Component | Quantity | Purpose |
+| Component | Quantity | Function |
 |---|---:|---|
-| DHT11 Temperature and Humidity Sensor | 4 | Measures temperature and relative humidity. |
-| PIR Motion Sensor | 4 | Detects movement within each room. |
-| LDR Sensor | 4 | Measures relative light intensity. |
-| SG90 Servo Motor | 1 | Simulates the remotely controlled door lock. |
+| DHT11 Sensor | 4 | Measures temperature and humidity. |
+| PIR Motion Sensor | 4 | Detects movement in each room. |
+| LDR | 4 | Detects changes in light intensity. |
+| 10kΩ Resistor | 4 | Works with the LDR to measure light intensity. |
+| SG90 Servo Motor | 1 | Controls the Living Room door-lock mechanism. |
 
 > [!IMPORTANT]
 > **DHT11 Hardware Substitution**
 >
-> The original project specification identifies DHT22 sensors. However, the actual implementation uses three-pin DHT11 modules across all four ESP32 nodes. This substitution is documented in the project's hardware substitution report.
+> The original project specification identifies DHT22 sensors. However, the actual implementation uses three-pin DHT11 modules across all four rooms.
 
-### **Pin Configuration**
+### 3. Hardware Wiring Connections
 
-The following table shows the GPIO assignments used by the four nodes.
+The following describes how each component is physically connected to the development boards.
+
+**A. DHT11 Temperature and Humidity Sensor**
+
+Each room uses a three-pin DHT11 module.
+
+| DHT11 Pin | Connection |
+|---|---|
+| VCC | ESP32 3.3V |
+| DATA | ESP32 GPIO 4 |
+| GND | ESP32 GND |
+
+**B. PIR Motion Sensor**
+
+Each PIR sensor is connected to its respective development board.
+
+| PIR Pin | Connection |
+|---|---|
+| VCC | Sensor-rated power supply |
+| OUT | ESP32 GPIO 18 |
+| GND | ESP32 GND |
+
+**C. LDR Light Sensor**
+
+Each LDR uses a 10kΩ resistor to form a voltage-divider circuit.
+
+**Wiring:**
+
+| Component | Connection |
+|---|---|
+| LDR terminal 1 | 3.3V |
+| LDR terminal 2 | ADC GPIO |
+| 10kΩ resistor terminal 1 | Same ADC GPIO connection as the LDR |
+| 10kΩ resistor terminal 2 | GND |
+
+**Circuit Diagram:**
+
+```text
+       3.3V
+         |
+        LDR
+         |
+         +-------- ADC GPIO
+         |
+        10kΩ
+         |
+        GND
+```
+
+Each room has its own LDR and 10kΩ resistor.
+
+**D. SG90 Servo Motor**
+
+The SG90 servo is connected only to the Living Room ESP32-S3.
+
+| Servo Wire | Connection |
+|---|---|
+| Orange / Yellow | ESP32-S3 GPIO 5 |
+| Red | Arduino Uno 5V |
+| Brown / Black | Arduino Uno GND |
+| Common Ground | Arduino Uno GND connected to ESP32-S3 GND |
+
+The Arduino Uno supplies power to the servo during the documented hardware test, while the ESP32-S3 controls its movement.
+
+> [!NOTE]
+> The servo and ESP32-S3 must share a common ground. A separate regulated 5V supply rated at least 1A is recommended for reliable servo operation.
+
+---
+## Pin Configuration
+
+The following table summarizes the GPIO assignments used by each room.
 
 | Component | Kitchen | Bathroom | Bedroom | Living Room |
 |---|---:|---:|---:|---:|
-| DHT11 Data | GPIO 4 | GPIO 4 | GPIO 4 | GPIO 4 |
-| PIR Output | GPIO 18 | GPIO 18 | GPIO 18 | GPIO 18 |
+| DHT11 DATA | GPIO 4 | GPIO 4 | GPIO 4 | GPIO 4 |
+| PIR OUT | GPIO 18 | GPIO 18 | GPIO 18 | GPIO 18 |
 | LDR Analog Output | GPIO 34 | GPIO 34 | GPIO 1 | GPIO 1 |
 | Servo Signal | — | — | — | GPIO 5 |
 
 > [!NOTE]
-> The ESP32 DevKit V1 nodes use GPIO 34 for the LDR, while the ESP32-S3 nodes use GPIO 1. The SG90 servo is connected only to the Living Room node.
+> - Kitchen and Bathroom use GPIO 34 for LDR readings because they use ESP32 DevKit V1 boards.
+> - Bedroom and Living Room use GPIO 1 for LDR readings because they use ESP32-S3 boards.
+> - Only the Living Room node uses the SG90 servo motor.
 
 ---
 
