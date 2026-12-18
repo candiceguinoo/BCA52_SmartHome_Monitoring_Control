@@ -233,6 +233,15 @@ The firmware uses periodic sensor acquisition to collect environmental informati
 | LDR | Light-level monitoring | 2 seconds |
 
 ---
+### Actual Hardware Setup
+
+<p align="center">
+  <img width="650" alt="Actual Smart Home Hardware Setup" src="https://github.com/user-attachments/assets/b370d55e-1bf2-43ba-8588-eae08c8c8ac7" />
+</p>
+
+<p align="center">
+  <em>Figure: Actual hardware implementation of the four-room Smart Home Monitoring and Control System.</em>
+</p>
 
 ## Hardware Components
 
